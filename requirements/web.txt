@@ -1,0 +1,4 @@
+fastapi
+uvicorn[standard]
+pydantic     # dispatch imports it directly; fastapi's transitive copy is not a declared dependency
+httpx2  # starlette's TestClient transport; the engine's tests drive its server through it

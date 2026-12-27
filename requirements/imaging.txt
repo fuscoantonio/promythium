@@ -1,0 +1,13 @@
+# Reading and writing image FILES, no model behind it: a host driving a REMOTE
+# engine still writes crops and contact sheets, and detect_faces imports cv2 at
+# module scope.
+#
+# Headless (no GUI or X11 libraries). Same release as the opencv-python in
+# vision.txt; a host installs one or the other, never both.
+
+-r core.txt
+
+opencv-python-headless==4.14.0.94
+
+# Decoding an uploaded picture for /scenes/image, called directly by the route.
+pillow==13.0.0

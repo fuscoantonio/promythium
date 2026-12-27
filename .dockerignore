@@ -1,0 +1,29 @@
+# The build context is the repo root, where data/ holds the media archive.
+# A denylist, so a new source directory reaches the image by default: only
+# things that are heavy and rebuildable, or secret, belong here.
+
+.git
+.github
+
+data/
+venv/
+.tools/
+
+# rebuilt in the image's console stage
+console/node_modules/
+console/dist/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# never in a layer
+.env
+cookies.txt
+
+# nothing an image runs
+tests/
+clips/
+review/
+.claude/
+.vscode/

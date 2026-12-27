@@ -1,0 +1,34 @@
+{
+  "_about": "Starter vocabularies for a workspace's lore (#1242). A template seeds lore_kind once; after that the workspace owns its kinds and nothing in code knows any of these words. `description` is what earns a node the kind and is given to the reader. `spoken`: whether the phrase derive searches the names of nodes of this kind. `chapters`: the kind recurring chapter titles are written as. `ambient`: the kind is incidental to the lore (an ad read, say), so its nodes stay off the iceberg (#1343). `hue` 0-359 and `ord` are how the site shows it.",
+  "templates": {
+    "podcast": {
+      "about": "A talk show or podcast: hosts and guests, running jokes, segments, sponsors.",
+      "kinds": [
+        {"kind": "person",  "label": "Person",  "ord": 1,  "hue": 268, "spoken": false, "description": "A person the archive returns to: a host, a guest, a crew member, someone the show keeps talking about."},
+        {"kind": "bit",     "label": "Bit",     "ord": 2,  "hue": 20,  "spoken": true,  "description": "A premise the show performs again and again, with a shape a fan would recognise."},
+        {"kind": "joke",    "label": "Joke",    "ord": 3,  "hue": 38,  "spoken": true,  "description": "One running line or reference that keeps coming back as a callback."},
+        {"kind": "phrase",  "label": "Phrase",  "ord": 4,  "hue": 52,  "spoken": true,  "description": "A catchphrase or coined word the show says in so many words."},
+        {"kind": "event",   "label": "Event",   "ord": 5,  "hue": 350, "spoken": true,  "description": "Something that happened, on or about a date: a scandal, a stream, a release, a fight."},
+        {"kind": "arc",     "label": "Arc",     "ord": 6,  "hue": 320, "spoken": true,  "description": "A story that runs over months or years, with a beginning and usually an end."},
+        {"kind": "era",     "label": "Era",     "ord": 7,  "hue": 300, "spoken": false, "description": "A span of the archive with a character of its own."},
+        {"kind": "topic",   "label": "Topic",   "ord": 8,  "hue": 205, "spoken": true,  "description": "A subject the show keeps returning to without it being a bit."},
+        {"kind": "thing",   "label": "Thing",   "ord": 9,  "hue": 175, "spoken": true,  "description": "An object with a history on the show."},
+        {"kind": "place",   "label": "Place",   "ord": 10, "hue": 145, "spoken": true,  "description": "A location with a history on the show."},
+        {"kind": "format",  "label": "Segment", "ord": 11, "hue": 230, "spoken": false, "chapters": true, "description": "A recurring segment or structure of the show itself; recurring chapter titles are written as this."},
+        {"kind": "sponsor", "label": "Sponsor", "ord": 12, "hue": 95,  "spoken": true,  "ambient": true, "description": "A brand whose reads became part of the show, gags and all. A read that is only ad copy is not a moment."}
+      ]
+    },
+    "general": {
+      "about": "No assumptions about the medium: people, what happened, what it is about. A place to start for anything that is not obviously something else.",
+      "kinds": [
+        {"kind": "person", "label": "Person", "ord": 1, "spoken": false, "description": "A person the archive returns to."},
+        {"kind": "event",  "label": "Event",  "ord": 2, "spoken": true,  "description": "Something that happened, on or about a date."},
+        {"kind": "topic",  "label": "Topic",  "ord": 3, "spoken": true,  "description": "A subject the archive keeps returning to."},
+        {"kind": "thing",  "label": "Thing",  "ord": 4, "spoken": true,  "description": "An object, work or artefact with a history in the archive."},
+        {"kind": "place",  "label": "Place",  "ord": 5, "spoken": true,  "description": "A location with a history in the archive."},
+        {"kind": "phrase", "label": "Phrase", "ord": 6, "spoken": true,  "description": "Words the archive says again and again."},
+        {"kind": "section","label": "Section","ord": 7, "spoken": false, "chapters": true, "description": "A recurring part of the contents themselves; recurring chapter titles are written as this."}
+      ]
+    }
+  }
+}

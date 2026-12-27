@@ -1,0 +1,655 @@
+# Default functionality parameters. Ships with the image; never edited per
+# deployment. Every key here is overridable from outside the container as
+# PROMYTHIUM_<PATH>, underscored to any depth: attribute.min_assign is
+# PROMYTHIUM_ATTRIBUTE_MIN_ASSIGN and sources.youtube.cookies_file is
+# PROMYTHIUM_SOURCES_YOUTUBE_COOKIES_FILE. Only keys declared in this file are
+# env-reachable.
+#
+# No specific data lives here: no default workspace, archive or source. Which
+# archive a deployment serves is a row in the database, created through the API.
+# Product branding comes from PROMYTHIUM_APP_NAME / PROMYTHIUM_APP_TAGLINE; a
+# workspace's name and palette live on its row.
+store:
+  url: sqlite:///data/promythium.db
+  media_dir: data/audio
+  # Postgres only: the schema the application's tables live in. Empty means the
+  # server's default (`public`). `search_path` is `<schema>, public`, because
+  # `citext` lives in public.
+  schema:
+
+# The operator surface: review, labelling, and adding content. Everything under
+# /api/*/admin/* requires this token in an X-Promythium-Token header.
+# Empty means the write endpoints refuse every request. Set it out of band
+# (PROMYTHIUM_ADMIN_TOKEN) so it never sits in a committed file. Reads stay open.
+admin:
+  token: ""
+
+# The credential an engine's agent needs to claim work and post results. Its own
+# token, not admin's: an engine must not be able to relabel the archive. Unset
+# refuses, like admin.token.
+dispatch:
+  token: ""
+  # A waiting fetch is offered to a node after this many extraction claims, so a
+  # new content is not left behind the backfill. 0 means fetch only when nothing
+  # is left to extract.
+  fetch_every: 4
+  # A claim slower than this logs where its time went, in seconds; 0 is off. Claims
+  # are planned in the process that serves the public pages.
+  slow_claim_s: 2.0
+
+service:
+  # The service's own background threads. A read-only replica sets false and
+  # serves without touching the queue.
+  workers: true
+  # Warming the matrices and corpus rollups a request would otherwise pay for:
+  # the serving half of the background work. Unset, it follows `workers`. A
+  # comma list names which groups: `public` (the rollups every page divides
+  # by), `matrices` (the vector spaces a search ranks against), `review` (the
+  # console's queues, costly: warm them only where the console is served).
+  warm: true
+  # How many threads run host derivations. The ceiling to respect is the
+  # database, not the core count. Safe at any value: the claim is exactly-once
+  # and corpus-scoped stages serialise themselves.
+  host_workers: 2            # the second lane takes content-scoped units only,
+                             # so a clustering pass cannot hold every slot
+  poll_s: 30                 # how long an idle worker waits before re-planning
+  # How often the warmer looks for a rollup worth recomputing. Not how often one
+  # is recomputed (each carries its own interval): only the granularity.
+  warm_s: 60
+  # Megabytes of vector matrix this process may hold, across every modality and
+  # every workspace. Set below the working set it trades a memory cliff for a
+  # latency cliff: /scenes and /search would evict each other. Every eviction is
+  # logged.
+  matrix_ceiling_mb: 6144
+  # Where each resident matrix is saved between processes, so a restart loads
+  # it instead of re-reading every vector. null = off. The model and stride are
+  # in the file's name and sidecar, so an encoder change finds no file and
+  # builds. One subdirectory per workspace. Relative to the working directory
+  # (/app in the image, so /app/data, the one writable mount).
+  matrix_snapshots: data/matrices
+  # The operator console's built files, served at /console. Missing means no
+  # console (a source checkout that never ran `npm run build` in console/);
+  # null turns it off, for an instance the public reaches.
+  console_dir: console/dist
+
+# Read-only, for a metrics scraper. Separate from admin.token so a collector
+# holds no credential that can relabel the archive. Unset refuses.
+metrics:
+  token: ""
+
+search:
+  # A filtered `similar` search ranks the whole in-memory matrix, then walks the
+  # ranked list best-first keeping what the speaker/year filter passes, until
+  # the page is full or this many candidates have been looked at.
+  similar_filter_cap: 20000
+  similar_filter_step: 1000
+  lead_in_s: 1.0             # start playback a beat early: segments open
+                             # mid-word. Kept small because the host snaps to
+                             # the keyframe before t, which already overshoots
+  backend: fts5              # fts5 | meilisearch
+                             # fts5 is the zero-dependency fallback, with no
+                             # typo tolerance; meilisearch needs its service
+  url: http://localhost:7700
+  api_key: ""
+  index: segments
+
+# Walking a source is scheduled work, not something a request thread does.
+# These are the cadences; sources arrive through POST admin/content.
+catalogue:
+  poll_s: 300          # how often the worker looks for a source that is due
+  interval_s: 21600    # how stale a catalogue may get (6h)
+
+sources:
+  youtube:
+    # What to catalogue arrives through the API; these keys tune how the
+    # adapter fetches.
+    content_type: video      # the type given to what is catalogued from here
+    min_duration_s: 0        # skip anything shorter, e.g. 900 to leave out
+                             # shorts and clips
+    sleep_between: 15        # politeness; YouTube rate-limits bulk fetching by IP
+    concurrent_fragments: 1  # lower this first if throttled
+    verbose_download: false   # print yt-dlp progress to terminal
+    js_runtime: ""           # e.g. "node:/usr/bin/node"; set by env
+    # Two ways to be signed in, both facts about the machine, so declared here
+    # empty and supplied by env: a key not declared in this file cannot be set
+    # from env. `cookies_from_browser` reads a live browser profile ("chrome",
+    # "firefox:/path/to/profile"), useless in a container unless it is mounted.
+    cookies_from_browser: ""
+    cookies_file: ""         # a Netscape cookie jar; path supplied by env.
+                             # Mount it read-write: yt-dlp writes the jar back
+
+    # What to fetch. `video` is needed for any vision stage; `audio` is cheaper
+    # when only speech matters. Audio stages read either.
+    media_kind: video        # video | audio
+    max_height: 1080
+    prefer_codec: avc1       # on every episode, highest bitrate, mature NVDEC
+
+scheduler:
+  # Do not buy a reading of a content nobody is named in. {capability: the share
+  # of a content's spoken seconds that must already carry a name before that
+  # capability is offered for it}: on unnamed speakers a reading can only say
+  # "someone says". Held, not dropped: it is offered once labelling reaches the
+  # bar. A content with no speech is never held. Only paid capabilities belong
+  # here.
+  min_coverage:
+    readings: 0.90
+  # A corpus stage (cluster, build_prints, link_identities, settle_by_vote,
+  # entity_stats) runs at most once per this many seconds; the run that follows
+  # sees everything that landed in between.
+  corpus_min_interval_s: 1800
+  # A stage that re-derives the whole archive waits for its inputs to stop
+  # landing rather than chasing them. A stage not named here is unaffected.
+  # `settle_s`: how long the dependency must be quiet. `modality`: whose human
+  # labels count as somebody waiting, and release the stage at once.
+  # `max_stale_s`: a ceiling, 0 for none. The quiet window must be longer than
+  # the gaps between per-content completions, or noise opens the gate.
+  corpus_settle:
+    cluster:         {settle_s: 3600, modality: voice, max_stale_s: 0}
+    cluster_faces:   {settle_s: 3600, modality: face,  max_stale_s: 0}
+    link_identities: {settle_s: 3600, modality: face,  max_stale_s: 0}
+    # Here for accuracy, not CPU: settling latches (it only ever clears
+    # `needs_review`), so fewer, later votes are better-evidenced. It settles
+    # voice and face alike, so labelling either releases it. A ceiling because
+    # `attribute` lands constantly and the quiet window can go unmet for hours.
+    settle_by_vote:  {settle_s: 3600, modality: [voice, face], max_stale_s: 21600}
+    # writes what every review page reads: follows labels, once per burst
+    vote_clusters:   {settle_s: 600, modality: [voice, face], max_stale_s: 3600}
+  # A hold on the source, not on a unit: once this many distinct contents are
+  # failing a stage, one of them probes per `source_retry_s` and the rest wait
+  # for its answer, so a source refusing everyone is not hammered. Content that
+  # has never failed is never held.
+  source_fail_contents: 10
+  source_retry_s: 1800
+  retry_base_s: 60           # delay after the first failure
+  retry_max_s: 3600          # doubles per consecutive failure, capped here
+  lease_s: 900               # a claimed unit is another holder's until this
+                             # elapses without a heartbeat. Must exceed the
+                             # longest un-heartbeated gap any holder can leave,
+                             # or the unit is reclaimed mid-execution and done
+                             # twice. Engines and the in-service workers all
+                             # beat at lease_s / 3.
+ingest:
+  retries: 3                 # bounded on purpose: a hard IP block is not
+                             # solved by trying harder, and the failed run is
+                             # reconsidered on the planner's next pass anyway
+  backoff_s: 5               # doubles per attempt (5 -> 10 -> 20)
+  min_free_gb: 120           # refuse to download below this. Ingest fills disk
+                             # at network speed and retain frees it at GPU
+                             # speed, so without a floor the volume fills
+  # May a remote node be handed content that needs an entitlement? The
+  # membership is in the host's cookie jar, so a node would fail and take the
+  # claim from the host that could fetch it. Set true where every node carries
+  # its own credentials.
+  offer_entitled_to_nodes: false
+  pause_s: 2                 # after each successful fetch. Raise this first
+                             # if YouTube starts throttling
+
+frames:
+  # The durable visual artifact: video is discarded after, so anything a future
+  # model needs from pixels must survive here.
+  dir: data/frames
+  interval_s: 5
+  dedup_window_s: 60         # /scenes keeps one frame per content per minute:
+                             # the top frames of a query are often one shot
+  resident_stride: 1         # every Nth frame is held for /scenes: 2 halves the
+                             # matrix; adjacent frames are near-duplicates
+  max_height: 1080           # source height, not model input size: small crops
+                             # would serve today's embedder and foreclose OCR
+  quality: 3                 # ffmpeg -q:v; 2-5 sane, lower is bigger and better
+
+detect_faces:
+  # At 1 fps consecutive samples are often different shots, so appearance_min
+  # below, not overlap, is what keeps a track to one person.
+  sample_fps: 1.0            # does not reduce decode cost: the fps filter
+                             # drops frames after decoding them
+  skip_frame: bidir          # decoder-level: discard bidirectionally-predicted
+                             # frames, the only lever on decode cost. "" to
+                             # disable. 'nokey' is unusable: keyframes are
+                             # further apart than max_gap_s, so tracks shatter
+  max_height: 720
+  threshold: 0.9
+  batch: 32
+  network: mobilenet         # resnet50 is more accurate and much slower
+  iou_min: 0.3               # association threshold between consecutive frames
+  max_gap_s: 1.5             # bridge brief occlusions rather than split a track
+  min_frames: 2              # a single-frame hit is usually a false positive
+  appearance_min: 0.35       # a match must also look like the same face: IoU
+                             # alone merges people across shot cuts. Permissive
+                             # on purpose: splitting a track is recoverable,
+                             # fusing two people is not
+  keep_crops: 6              # aligned crops saved per track, chosen by quality.
+                             # The durable artifact: a better embedder later
+                             # costs a pass over the crops, not a re-download
+  min_crop_quality: 24.0     # face height in px, scaled down by how far the
+                             # nose sits off-centre between the eyes. A blurred
+                             # profile still yields a confident, wrong vector
+  crops_dir: data/crops
+
+embed_faces:
+  # Landmark-aligned input is mandatory, not a refinement.
+  model: hf_hub:gaunernst/vit_tiny_patch8_112.arcface_ms1mv3
+  batch: 256
+  fp16: true                 # the store derives width from len(blob)//dim
+  group_distance: 0.50       # tracks -> people within one content. Complete
+                             # linkage, so over-splitting is recoverable by the
+                             # global pass while over-merging never is.
+                             # Derived, not chosen: complete linkage at distance
+                             # d guarantees similarity 1-d, and must match
+                             # identify_faces.min_assign (0.50). An invariant
+                             # asserts the pair.
+
+retain:
+  # The only stage that destroys an input.
+  discard_video: true
+  # What the kept audio is stored as. `copy` stream-copies the original track:
+  # bit-identical, archival. `flac16` writes 16 kHz mono FLAC, the rate every
+  # model here resamples to anyway: smaller and cheaper to decode, with
+  # identical transcripts. It gives up the original sample rate. A `redo`
+  # of `retain` converts what was already kept with `copy`.
+  audio_format: flac16
+
+media:
+  # Where the images live. Empty means "on this machine": the api serves them off
+  # disk, and falls back to the artifact host for a split deployment. Set to a
+  # public bucket's hostname (https://media.<domain>) and the api stops serving
+  # bytes: it hands out keys and the browser fetches them from the bucket.
+  url: ""
+  # Diarization holds a whole decoded content and peaks near twice that.
+  max_decode_bytes: 3000000000     # ~3 GB, i.e. ~13h of 16 kHz mono
+  ffmpeg: ffmpeg             # which binaries decode everything. Bare names
+  ffprobe: ffprobe           # resolve on PATH; a container or an unusual
+                             # install names its own build here
+
+transcribe:
+  model: large-v3            # distil-large-v3 is ~2x faster, slight accuracy cost
+  device: cuda
+  compute_type: float16      # int8 on CPU
+  language: en
+  batch_size: 8
+  vad_filter: true
+  beam_size: 5               # the library default, pinned so a silent default
+                             # change cannot alter every transcript
+
+diarize:
+  hf_token_env: HF_TOKEN
+  pipeline: pyannote/speaker-diarization-3.1
+  embedder: speechbrain/spkrec-ecapa-voxceleb
+  embedder_cache: data/models/ecapa   # where speechbrain unpacks ECAPA.
+                                      # CWD-relative, so the working
+                                      # directory is load-bearing
+  min_turn_s: 0.8            # shorter turns get no embedding (too unstable)
+  embed_max_s: 12.0          # cap audio per turn fed to the encoder
+
+cluster:
+  # complete linkage, not average: average chains (A~B, B~C => A,C together)
+  # and merges distinct people.
+  method: complete
+  distance: 0.40             # lower = more clusters. Voice, unless overridden
+  distance_face: 0.70        # faces are a different embedding space, so the
+                             # voice threshold does not transfer. Provisional
+  min_cluster_s: 60          # ignore clusters with less total speech than this
+  era_years: 3               # voiceprints are per era; mics and voices drift
+  min_print_s: 300           # an entity-era under this much labelled evidence
+                             # gets no print: thin prints match broadly
+  prints_per_era: 1          # more prints buy coverage but cost precision.
+                             # Re-check with calibrate.
+
+# What the public surface is allowed to assert about who was in something. The
+# review thresholds decide what the archive believes; these decide what a reader
+# is told, and the bar is higher on purpose.
+public:
+  # Per-caller rate limit on expensive reads (ranked and semantic only), far
+  # above a person reading results and far below a script. Internal callers are
+  # exempt on the peer address before any header is trusted. 0 turns it off.
+  rate_limit_per_minute: 60
+  rate_limit_burst: 20
+  # The header a proxy in front of the service sets to the caller's address
+  # (Cloudflare's is cf-connecting-ip). A request carrying it is from outside
+  # even when its peer address is private, which a proxy's always is. Empty:
+  # nothing proxies, and only a private peer address is exempt.
+  client_ip_header: ""
+  # At most this many expensive public reads computing at once, from every
+  # caller together. One past it waits up to costly_wait_s for a slot, then
+  # gets a 503 rather than queueing behind a flood. 0 turns it off.
+  costly_slots: 6
+  costly_wait_s: 8
+  # A picture query (POST /scenes/image). Every number bounds what a stranger's
+  # upload can cost.
+  image_max_bytes: 5242880   # body size, counted as it arrives, not as declared
+  image_max_pixels: 16000000 # read from the header before any decode, so a
+                             # decompression bomb is refused for free
+  image_receive_s: 20        # the body arrives within this or 408: a trickled
+                             # upload must not hold a costly slot for minutes
+  image_slots: 1             # encodes at once. torch's threads are
+                             # process-wide, so this is the only lever
+  image_wait_s: 2            # for a slot, then 503 with Retry-After
+  image_reserve_mb: 1024     # admitted only while the machine's live headroom
+                             # stays above this after the request's allowance
+  heard_ttl_s: 600           # how long /catalogue/heard is believed: who is
+                             # heard in every content is an expensive aggregate
+  # Name only settled claims publicly: a flagged claim is the machine saying "I
+  # am not sure". The gate belongs on the read; raising `confident_above` does
+  # not help.
+  heard_needs_settling: true
+  # ...and a floor of total presence under both lanes, because a settled claim
+  # can still be three seconds of nothing. On the face side there is no flag, so
+  # this is the whole gate. Kept small: a larger floor drops confirmed facts.
+  min_presence_s: 5
+
+review:
+  # How many samples a cluster shows before you judge it. Must still fit above
+  # the verdict buttons: evidence scrolled away from the decision is skipped.
+  clips: 6
+  # How much of a cluster's speech must already carry a settled name before the
+  # queue stops asking about it. Not 1.0: the tail of any cluster is sub-second
+  # fragments, and holding a cluster open for those wastes the operator.
+  settled_above: 0.9
+  # The by-person queue offers a cluster for batch confirmation when its turns
+  # vote one known person this firmly (share of turns, score). Split and weak
+  # clusters are held back.
+  batch_confident_share: 0.9
+  batch_confident_score: 0.55
+  batch_likely_share: 0.7
+  batch_likely_score: 0.45
+  # The kinds of entity a reviewer can give someone: this workspace's own
+  # words. `gallery.exclude_types` names those that never compete.
+  entity_kinds: [person, character]
+
+# Stray fragments of rare people: a run of a few seconds well outside the span
+# where that person really talks is someone else's, whatever the voice model
+# says. Kept to people a human has named in few contents: a regular's scattered
+# "yeah" is ordinary talk. `attribute` names machine strays from their
+# neighbours; a label that swept them in is the operator's to take back.
+strays:
+  max_contents: 10    # rare: named by a human in at most this many contents
+  gap_s: 30           # turns this close together are one run
+  main_s: 10          # a run with this much speech is where the person talks
+  stray_s: 5          # a run with less than this...
+  far_s: 300          # ...further than this outside the span of those runs is a stray
+
+attribute:
+  # The geometry keys below (max_gap_s, smooth_max_s, max_segment_s, assign,
+  # min_overlap, named_*) are read by the `segment` stage, which cuts; the
+  # thresholds by `attribute`, which names. One section, because every
+  # deployment's file names them here.
+  short_turn_s: 1.0          # a turn shorter than this is named only at
+                             # confident_above, never on a weak match
+  confident_above: 0.65      # at/above this the name is trusted; below it the
+                             # closest match is assigned but flagged for review
+  min_assign: 0.55           # below this it resembles nobody known -> UNKNOWN:
+                             # better unattributed than misattributed. Applies
+                             # to new attribution runs only: staleness is blind
+                             # to config, so re-attribute the archive by hand
+                             # with `/admin/redo attribute`
+  max_gap_s: 1.0             # split a segment when the word gap exceeds this
+  smooth_max_s: 2.0          # absorb short UNKNOWN runs flanked by the same speaker
+  max_segment_s: 30.0
+
+  # How a word picks its speaker. `overlap` gives it to whichever turn holds
+  # most of it; `midpoint` only asks who covers its centre, which is wrong for
+  # exactly the words that straddle a change.
+  assign: overlap
+  # ...but only when the majority of the word is really theirs. Without a floor,
+  # overlap hands every marginal word a confident wrong answer instead of
+  # leaving it for `smooth_max_s` to absorb (tests/bench_attribute.py).
+  min_overlap: 0.5
+  # Median-filtering a short named interloper between two agreeing neighbours.
+  # Off: every setting tried lowered the flip rate by destroying real one-word
+  # cut-ins. A cut-in and a boundary slip look identical from the transcript.
+  named_max_s: 0
+  named_max_words: 0
+
+# Face identification. Separate from `attribute` because the face and voice
+# spaces behave differently at the same number. Calibrate cross-cluster (a print
+# from one of a person's face clusters, tested on another): a content-level
+# split trains and tests inside one cluster. Re-run `calibrate --modality face`
+# after labelling more faces.
+identify_faces:
+  confident_above: 0.50
+  min_assign: 0.50
+
+gallery:
+  # Who competes when matching an unknown voice. Derived, not stored.
+  # `all` (both conditions) rather than `any`: with `any`, a one-off guest who
+  # talked a lot qualifies and competes for every turn in the archive. A
+  # single-content corpus sets min_appearances: 1 and lets extent do the work.
+  min_appearances: 3
+  min_total_extent: 300
+  rule: all
+  # Kinds of entity (`review.entity_kinds`) that never compete, whatever their
+  # numbers: a kind whose voices come through a channel that makes strangers
+  # sound alike, a phone line for one, would claim them. Their prints are kept
+  # for Compare. Absolute: no gallery override lets one in.
+  exclude_types: []
+
+# The engine's analyzer runs directives (a conceptual summary, subjects, topics,
+# proposed speaker names) against a model endpoint, never a model resident in
+# the engine. A local endpoint keeps the corpus private; pointing base_url at a
+# cloud provider ships transcripts off this machine: decide that consciously,
+# per deployment.
+analysis:
+  backend: ollama            # ollama | openai | gemini
+                             #   ollama  local, native API (num_ctx honoured)
+                             #   openai  llama-server, vLLM, LM Studio, and
+                             #           most hosted providers
+                             #   gemini  Google generateContent, native for its
+                             #           block and finish reasons, which the
+                             #           compat endpoint collapses
+  base_url: ""               # empty = the backend's own default, so switching
+                             # backend is one line. ollama 127.0.0.1:11434,
+                             # openai 127.0.0.1:8000/v1, gemini
+                             # generativelanguage.googleapis.com/v1beta (the
+                             # api version rides here)
+  model: ""                  # empty means off: the default extraction plan
+                             # sheds analysis and the analyze stage skips.
+                             # No default id: a guessed one 404s like an outage
+  api_key_env: ""            # name of an env var holding a key, for hosted
+                             # endpoints; never the key itself. Gemini falls
+                             # back to GEMINI_API_KEY when this is empty
+  thinking: minimal          # Gemini only; sent only when set. A string is a
+                             # thinkingLevel (minimal|low|medium|high), an int
+                             # a thinkingBudget (0 = off, where the model
+                             # allows it). The wrong form for the model family
+                             # is a 400. Thinking tokens are billed as output
+                             # and come out of max_output_tokens
+  safety_threshold: ""       # empty: the provider's own filters. A deployment
+                             # whose content is crude sets BLOCK_NONE, since a
+                             # filtered reading is a false record. Applied to
+                             # every harm category; a refused prompt costs the
+                             # whole directive
+  max_retries: 3             # 429/5xx only, honouring Retry-After
+  context_window: 32768      # sent to ollama as num_ctx: its default window
+                             # silently truncates a long transcript
+  max_output_tokens: 4096    # short on purpose: hallucinations concentrate in
+                             # the tails of long generations. Thinking tokens
+                             # come out of this, so too small a ceiling
+                             # truncates the answer
+  temperature: 0.0           # with schema-constrained decoding this is
+                             # reproducible per (model, endpoint)
+  seed: 0
+  timeout_s: 600
+
+# Re-reading a source for content we already hold: the walk's flat listing never
+# carries chapters, and a publisher may add them later. A node with reach
+# re-reads one content at a time, and `chapters` re-runs when they moved.
+realign:
+  enabled: true
+  window_days: 30            # published within this long ago is re-read on a cadence...
+  recheck_s: 604800          # ...at most once a week each
+  min_gap_s: 15              # one read per node per this many seconds: it is someone else's server
+
+embed:
+  # The text encoder. Asymmetric models get their query/passage prefixes from
+  # the family table in engine/capabilities/text.py. The encoder rides on every
+  # text unit, so engines embed into this host's space whatever their own
+  # default. Changing it means a re-embed; the old space stays until pruned
+  # (POST /admin/embeddings/prune), so going back is this line again. Set it
+  # here, not by env on the host: the image carries this file.
+  model: google/embeddinggemma-300m
+  batch_size: 128
+  # The words in front of a query and a passage. Unset, they come from the
+  # family table; set, they win ("" included). Declared as null so
+  # PROMYTHIUM_EMBED_* can set them.
+  query_prefix: null           # e.g. "query: "
+  passage_prefix: null         # e.g. "passage: "
+  # Matryoshka truncation, both sides, for a model trained for it. null is the
+  # model's full width.
+  dims: null
+  # What queries encode with while `model` is being re-embedded: the old model,
+  # whose space is complete, until the new space is; then null ("the same as
+  # model"). The only key the read path consults: `search` refuses to rank in
+  # an empty space, so flipping `model` alone takes `similar` down for the whole
+  # re-embed.
+  serve: null
+  fp16: true                 # halves storage with negligible drift. Mixed
+                             # widths coexist (the store derives width from
+                             # the blob), so flipping this needs no migration
+
+link_identities:
+  # Carries voice labels onto face clusters, so the expensive human work is
+  # spent once. Only solo face moments count: in a wide shot everyone is
+  # visible, so co-occurrence there is true of everybody.
+  min_seconds: 30            # a few cutaways should not name a cluster.
+                             # Raising it barely removes wrong proposals; the
+                             # size floor below does
+  min_share: 0.6             # one entity must dominate the cluster's solo time
+  min_face_px: 110           # median face height for a cluster to be nameable,
+                             # in the frame space detect_faces.max_height
+                             # samples at (720): change one and revisit this.
+                             # A played clip shows one face alone while someone
+                             # narrates, which this stage would read as strong
+                             # evidence; confidence cannot detect it, size can.
+                             # A proxy for playback detection, not a substitute
+
+embed_frames:
+  # Open-vocabulary visual search. Runs from the keyframes `frames` wrote, so it
+  # needs no video and no second decode.
+  model: google/siglip2-base-patch16-224
+  batch: 32
+  fp16: true
+
+ocr_frames:
+  # OCR over every keyframe is the most expensive GPU stage. Filtering by
+  # "textiness" or skipping near-identical frames were tested and lose text (see
+  # the module docstring); every_n is the honest lever, trading recall for cost.
+  every_n: 2                 # 1 = every keyframe. Loses text on screen for
+                             # less than every_n * frames.interval_s
+  min_confidence: 0.5
+  min_words: 2               # one stray glyph is noise, not a caption
+  batch: 8
+  det_bs: 2                  # doctr's internal detection batch (`batch` above
+                             # never reaches the GPU). Raising it changes cudnn
+                             # batch shapes: verify word-for-word first
+  det_arch: fast_base
+  reco_arch: crnn_vgg16_bn
+
+agent:
+  # How a node overlaps a media job's network time with another job's compute.
+  # The engine declares its own slot count; these size what the agent does
+  # around it.
+  #
+  # extra_pullers: how many jobs may be downloading or uploading while `slots`
+  # jobs compute. `auto` sizes it from the measured phases of recent jobs
+  # (ceil(mean network / mean compute), clamped to [1, max_extra_pullers]) and
+  # logs when it changes. An integer fixes it.
+  extra_pullers: auto
+  max_extra_pullers: 3
+  # jobs whose phases the auto sizing remembers
+  phases_window: 10
+  # concurrent PUTs when a job's frames and crops go to storage through the host
+  upload_workers: 16
+  # names per artifact-urls call (the host caps a call at 500)
+  artifacts_per_call: 200
+  # segments per vectors hand-back part; the tunnel refuses ~100 MB bodies
+  vectors_per_part: 2000
+
+
+frequency:
+  # Which counts this deployment keeps, each a derived rollup rebuilt off the
+  # request path. A kind that is off is never built and never read: the page
+  # falls back to the live scan where one exists, or shows nothing. The `term`
+  # rollup is costly to build, so it is on by choice.
+  # Kinds this build can count: term (the lowercased word).
+  kinds:
+    term: true
+
+stats:
+  # Words a "says most" list leaves out. Unset means the English function
+  # words in `stats.STOP_WORDS_EN`; a list here replaces them outright, and
+  # an empty list keeps everything.
+  # stop_words: []
+
+readings:
+  # Re-read a span whose material (the words, names or captions inside it)
+  # changed since it was read. Off: each re-read is a paid purchase.
+  refresh_changed: false
+
+section_activities:
+  # What happens in each section reading, as labels from this set, each with a
+  # quote copied verbatim from the reading as its evidence. Paid like
+  # `readings`: one request per reading, on the same daily cap. Runs only where
+  # a source or a request asks for the `section_activities` capability.
+  #
+  # Empty labels means off: nothing is offered to any engine.
+  version: "v2"              # stored on every label. Change a definition,
+                             # bump this, and `redo section_activities` labels
+                             # again exactly the readings that carry an older
+                             # version
+  instruction: ""            # the frame the labels are asked in; empty is
+                             # the engine's own wording
+  # A deployment lists its own labels; none here, so this is off. Each is:
+  #   - name: reaction
+  #     definition: "What the label means, and what it is not."
+  #     offered: true     # shown and filterable; false still stores it
+  labels: []
+
+content_summaries:
+  # A summary of each content from its section readings: one line, and a few
+  # points, each quoting the reading it rests on and landing on the second that
+  # reading cites. Paid: one request per content over all of its readings, on
+  # the same daily cap. Runs only where a source or a request asks for the
+  # `content_summaries` capability, and the engine agent must list it in
+  # PROMYTHIUM_AGENT_CAPABILITIES.
+  #
+  # A point whose quote is not in the reading it names is dropped; fewer than
+  # `min_kept` left fails the run.
+  #
+  # Empty version means off: nothing is offered to any engine. A new version
+  # and `redo content_summaries` buy every summary again.
+  version: ""                # off; a deployment sets one to enable it
+  min_points: 3              # asked for at least this many points
+  max_points: 6              # ...and at most this many, kept at most
+  min_kept: 2                # fewer points than this quoting their reading
+                             # verbatim is a failed run, not a summary
+  # What a summary should say. The engine adds the frame that makes it
+  # checkable (numbered readings, one reading and one verbatim quote per
+  # point) after this, and no instruction replaces that.
+  instruction: >-
+    You write the summary of one piece of media, for someone deciding whether
+    to watch, listen to or read it, and for someone who already has and wants
+    its moments back. The line is one sentence saying what it is, concretely:
+    who is in it and what it is mostly about, never "various topics are
+    discussed". The points are the moments and threads a person would most
+    want to know about: specific, with the names and what actually happened,
+    one or two sentences each. Prefer what takes up real time, or what people
+    will remember, over a passing remark, and spread the points over the whole
+    of it rather than spending them on its start. Be faithful to the register
+    of the readings: a summary that sanitises them is a false one. Never
+    invent: say only what the readings say.
+
+# Pictures of a document's pages, kept like keyframes: in object storage
+# when that is configured, here otherwise.
+pages:
+  dir: data/pages
+
+# What one unit of each paid capability costs, for an estimate before a request
+# runs: a moment_traits stretch, an hour of content for the others. Unset is
+# unpriced: the estimate gives units only. A deployment prices its own.
+costs:
+  # findings by trait: a price per unit, since a video's stretch and a
+  # document's page cost differently
+  trait_findings: {stretch: null, page: null}
+  readings: {usd_per_unit: null}
+  section_activities: {usd_per_unit: null}
+  content_summaries: {usd_per_unit: null}
+  analysis: {usd_per_unit: null}

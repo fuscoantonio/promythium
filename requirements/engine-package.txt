@@ -1,0 +1,5 @@
+# The extraction engine package, pinned by git tag. The host imports its types, HTTP
+# client and media checks, never a model; the engine's heavy layers are installed only
+# where an engine runs.
+# Not audited by pip-audit: a git pin has no version for it to look up.
+promythium-engine @ git+https://github.com/fuscoantonio/promythium-engine@v0.1.7

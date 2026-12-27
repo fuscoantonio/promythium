@@ -1,0 +1,6 @@
+# A committed file REPLACES semgrep's built-in ignore list, which skips tests/;
+# this file exists so that tests are scanned.
+venv/
+node_modules/
+.next/
+data/

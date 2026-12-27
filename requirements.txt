@@ -1,0 +1,14 @@
+# The service, single machine: every layer it runs with. See requirements/README.md
+# for what each layer is and which process needs it. The engine's own model
+# dependencies are installed with the engine (promythium-engine), not here.
+#
+#   ./venv/bin/python -m pip install -r requirements.txt \
+#     --extra-index-url https://download.pytorch.org/whl/cpu
+
+-r requirements/core.txt
+-r requirements/postgres.txt
+-r requirements/web.txt
+-r requirements/ingest.txt
+-r requirements/storage.txt
+-r requirements/encode.txt
+-r requirements/engine-package.txt

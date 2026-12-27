@@ -1,0 +1,16 @@
+venv/
+data/
+__pycache__/
+*.pyc
+.env
+clips/
+.vscode/
+cookies.txt
+# ...and any jar under a name of its own: `cookies.txt` above matches only that exact
+# filename.
+*cookies*.txt
+review/
+.tools/
+.env.bak.*
+*.har
+logs/

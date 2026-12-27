@@ -1,0 +1,11 @@
+# Ingest + frames: fetch media, verify it, sample keyframes. No ML.
+#
+# SYSTEM DEPENDENCY: ffmpeg and ffprobe must be on PATH (not pip packages).
+
+-r core.txt
+
+yt-dlp==2026.8.19
+
+# An uploaded PDF is checked whole and its pages counted before it is kept;
+# the version the engine reads it with.
+pypdfium2==5.12.1

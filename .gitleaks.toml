@@ -1,0 +1,18 @@
+# Build output and dependency trees are excluded because they are noisy (Next
+# writes a random preview key that reads like an API key) and all gitignored.
+# useDefault keeps every rule; re-run the canary in ci.yml's comment if you touch
+# these patterns.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "generated output and dependency trees, all gitignored"
+paths = [
+  '''(^|/)node_modules/''',
+  '''^console/dist/''',
+  '''^\.tools/''',
+  '''^venv/''',
+  '''^data/''',
+  '''^clips/''',
+  '''^review/''',
+]

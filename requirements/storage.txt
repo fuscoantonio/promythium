@@ -1,0 +1,7 @@
+# S3-compatible object storage. The service needs it to sign the GET that
+# hands an engine a source recording, not to serve images (those are plain
+# public URLs).
+
+-r core.txt
+
+boto3==1.43.83

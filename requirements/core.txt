@@ -1,0 +1,8 @@
+# Core: schema, store, planner, review, CLI, search. No GPU, no ML, no torch.
+#
+# Install:  ./venv/bin/python -m pip install -r requirements/core.txt
+# NOT `./venv/bin/pip`: see requirements/README.md.
+
+pyyaml==6.0.3
+numpy==2.5.1
+scipy==1.18.0

@@ -1,0 +1,15 @@
+# The service's query encoder. It looks unneeded because the stored vectors
+# are written on a GPU elsewhere, but without it `similar` search raises
+# ImportError on the first query. CPU wheels:
+#
+#   pip install -r requirements/encode.txt \
+#     --extra-index-url https://download.pytorch.org/whl/cpu
+
+# Not the GPU stack's cu128 pin: this CPU layer can move, and older releases
+# carry security advisories.
+torch==2.13.0
+# The same pair as the engine that WRITES the vectors (audio-ml.txt).
+sentence-transformers==5.7.0
+transformers==5.14.1
+# Pinned because the service decodes picture queries with it directly.
+pillow==13.0.0
