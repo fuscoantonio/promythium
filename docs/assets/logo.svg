@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">Promythium</title>
+  <defs>
+    <!-- Cypress emerald layered outer mark -->
+    <linearGradient id="outer-base" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2b6f5c"/>
+      <stop offset="55%" stop-color="#18473b"/>
+      <stop offset="100%" stop-color="#0d2a23"/>
+    </linearGradient>
+    <linearGradient id="upper-petal" x1="0%" y1="0%" x2="100%" y2="85%">
+      <stop offset="0%" stop-color="#3a8971"/>
+      <stop offset="55%" stop-color="#215a4a"/>
+      <stop offset="100%" stop-color="#12362d"/>
+    </linearGradient>
+    <linearGradient id="lower-fold" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#24604f"/>
+      <stop offset="60%" stop-color="#153e34"/>
+      <stop offset="100%" stop-color="#0c241e"/>
+    </linearGradient>
+    <radialGradient id="hollow" cx="48%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#081c17"/>
+      <stop offset="72%" stop-color="#0f2d25"/>
+      <stop offset="100%" stop-color="#1c4a3e"/>
+    </radialGradient>
+    <!-- Warm brass amber diamond key -->
+    <radialGradient id="brass" cx="42%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#fff0c8"/>
+      <stop offset="35%" stop-color="#f2c461"/>
+      <stop offset="75%" stop-color="#d48c28"/>
+      <stop offset="100%" stop-color="#a15d1a"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7bc4a9" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#e3d2a4" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#489278" stop-opacity="0.35"/>
+    </linearGradient>
+    <clipPath id="mark-clip">
+      <path d="M 256 64
+               C 362 64, 444 140, 444 238
+               C 444 334, 366 408, 266 410
+               C 210 412, 162 430, 128 456
+               C 114 466, 98 458, 100 442
+               C 104 404, 114 374, 128 352
+               C 86 320, 68 282, 68 238
+               C 68 140, 150 64, 256 64 Z"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#mark-clip)">
+    <rect x="40" y="40" width="432" height="440" fill="url(#outer-base)"/>
+    <path d="M 54 128
+             C 146 44, 302 44, 408 134
+             C 308 106, 200 132, 126 226
+             C 82 204, 58 168, 54 128 Z"
+          fill="url(#upper-petal)"/>
+    <path d="M 358 84
+             C 438 142, 466 242, 426 332
+             C 390 414, 294 454, 186 462
+             C 248 416, 308 356, 336 276
+             C 362 202, 368 136, 358 84 Z"
+          fill="url(#lower-fold)"/>
+    <path d="M 64 294
+             C 116 346, 184 372, 266 372
+             C 214 398, 158 430, 108 468
+             L 64 468 Z"
+          fill="#0a231c" opacity="0.72"/>
+  </g>
+
+  <ellipse cx="256" cy="238" rx="116" ry="102" fill="url(#hollow)"/>
+
+  <path d="M 148 220
+           C 162 168, 206 136, 256 136
+           C 306 136, 350 168, 364 220"
+        fill="none" stroke="url(#rim)" stroke-width="4.5" stroke-linecap="round"/>
+
+  <path d="M 256 154
+           C 268 196, 298 226, 340 238
+           C 298 250, 268 280, 256 322
+           C 244 280, 214 250, 172 238
+           C 214 226, 244 196, 256 154 Z"
+        fill="url(#brass)"/>
+
+  <path d="M 256 154
+           C 244 196, 214 226, 172 238
+           L 256 238 Z"
+        fill="#fff8e3" opacity="0.38"/>
+</svg>

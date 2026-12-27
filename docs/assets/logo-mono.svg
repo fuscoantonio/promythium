@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">Promythium</title>
+  <path fill="currentColor" fill-rule="evenodd" d="M 256 64
+           C 362 64, 444 140, 444 238
+           C 444 334, 366 408, 266 410
+           C 210 412, 162 430, 128 456
+           C 114 466, 98 458, 100 442
+           C 104 404, 114 374, 128 352
+           C 86 320, 68 282, 68 238
+           C 68 140, 150 64, 256 64 Z
+           M 256 136
+           A 116 102 0 1 0 256 340
+           A 116 102 0 1 0 256 136 Z"/>
+  <path fill="currentColor" d="M 256 154
+           C 268 196, 298 226, 340 238
+           C 298 250, 268 280, 256 322
+           C 244 280, 214 250, 172 238
+           C 214 226, 244 196, 256 154 Z"/>
+</svg>

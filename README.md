@@ -1,4 +1,8 @@
-# promythium
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="promythium logo" width="120">
+</p>
+
+<h1 align="center">promythium</h1>
 
 promythium turns a library of recordings and documents into something you can
 search and navigate: who said what and when, who was on screen, what was written
