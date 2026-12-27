@@ -119,7 +119,7 @@ async def lifespan(app: FastAPI):
         threads.append(workers_mod.CatalogueWorker(
             cfg, known_workspaces, build_sources(cfg),
             log=logs.logger(component="catalogue"),
-            poll_s=float(cfg.section("catalogue").get("poll_s", 300))))
+            poll_s=float(cfg.section("catalogue").get("poll_s", 30))))
     if "warm" in wanted:
         # Its own loop and cadence: a slow rollup must not sit inside the pass
         # that decides what to run next.
