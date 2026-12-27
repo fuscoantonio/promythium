@@ -66,7 +66,11 @@ stores media and serves everything already processed.
 
 ## Quick start
 
-On one machine, with nothing else installed beside it: SQLite holds the data,
+**With Docker and an NVIDIA GPU**, everything runs from one compose file: the
+service, an engine and an agent. [Your first video](docs/first-video.md) goes
+from there to a video you can search.
+
+**From source**, the service alone on one machine, with nothing else installed beside it: SQLite holds the data,
 SQLite's own full-text search does word search. You need Python 3.13, `git`, and
 `ffmpeg` and `ffprobe` on `PATH`.
 
@@ -109,6 +113,8 @@ engine and agent connect: see [Running it](docs/running.md#the-engine-and-the-ag
 
 ## Documentation
 
+- [Your first video](docs/first-video.md): the whole of it on one machine,
+  with Docker.
 - [Configuration](docs/configuration.md): the config file, environment
   variables, database, search, storage, tokens, language models.
 - [Processing](docs/processing.md): every capability, what it produces, how
