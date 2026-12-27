@@ -1430,8 +1430,7 @@ check("chapters: a marker past the extent is clamped",
                {"start_time": 5000, "title": "b"}], 600.0)[1]["end_pos"], 600.0)
 
 
-# contact_sheet() and crops() composite the SAME list, so they cannot disagree
-# about which crops represent a cluster.
+# crops(): the pictures that stand for a cluster.
 import tempfile as _tf  # noqa: E402
 
 from src import review  # noqa: E402

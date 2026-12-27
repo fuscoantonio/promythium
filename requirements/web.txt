@@ -1,4 +1,5 @@
 fastapi
 uvicorn[standard]
 pydantic     # dispatch imports it directly; fastapi's transitive copy is not a declared dependency
+anyio        # the same: public.py runs its slow work on its threads
 httpx2  # starlette's TestClient transport; the engine's tests drive its server through it

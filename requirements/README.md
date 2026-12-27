@@ -13,7 +13,6 @@ Split by what a process needs, so a process installs only its own layers.
 | `encode.txt` | encoding search queries locally (CPU torch). Leave it out when an engine encodes them (`PROMYTHIUM_ENGINE_URL`) |
 | `imaging.txt` | image handling used by some tests |
 | `engine-package.txt` | the engine package `promythium_engine`, pinned by git tag |
-| `lock.txt` | every package at an exact version, for reproducing a measured environment |
 
 The engine's own model dependencies (CUDA torch, Whisper, pyannote, face and
 vision models) are installed with the engine, from its repository.

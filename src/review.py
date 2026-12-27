@@ -1346,8 +1346,7 @@ def for_content(store, cfg, content_id: int, modality: str = "voice",
 
 
 def crops(store, cfg, cluster_id, modality="face", limit=10, seed=None):
-    """The crops that represent a cluster, addressable one by one; `contact_sheet`
-    composites the same list.
+    """The crops that represent a cluster, addressable one by one.
 
     Random across the cluster's whole span, so a mixed cluster shows both people,
     and ROUND-ROBIN ACROSS GROUPS, because the per-group verdict control can only
@@ -1421,39 +1420,6 @@ def _on_disk(root, external_id, track):
         return None
     found = sorted(glob.glob(str(root / external_id / f"{int(track):05d}_*.jpg")))
     return found[0] if found else None
-
-
-def contact_sheet(store, cfg, rows, path, per_row=10):
-    """Write one image showing what each cluster ACTUALLY contains: the stored crops,
-    which are what was clustered (a frame at the track's timestamp may be a different
-    shot). Sampled at random across the cluster's span.
-    """
-    import cv2
-    import numpy as np
-
-    strips = []
-    for r in rows:
-        images = []
-        for c in crops(store, cfg, r["cluster_id"], "face", limit=per_row):
-            img = cv2.imread(c["path"]) if c["path"] else None
-            if img is not None:
-                images.append(img)
-        if not images:
-            continue
-        blank = np.zeros((112, 112, 3), np.uint8)
-        images += [blank] * (per_row - len(images))
-        strip = np.hstack(images[:per_row])
-        label = np.zeros((28, strip.shape[1], 3), np.uint8)
-        cv2.putText(label,
-                    f"cluster {r['cluster_id']}  ->  {r['closest_known']}   "
-                    f"conf {r['similarity']:.2f}   {r['hours']:.1f}h  "
-                    f"{r['content_count']} works",
-                    (6, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 0), 2)
-        strips.append(np.vstack([label, strip]))
-    if not strips:
-        return None
-    cv2.imwrite(str(path), np.vstack(strips))
-    return path
 
 
 def conflicts(store, cluster_id: int, name: str, modality: str = "voice",
