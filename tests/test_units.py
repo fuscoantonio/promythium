@@ -4695,6 +4695,11 @@ check("backpressure: acquisition runs at the floor",
       _Gate(120, 120).has_headroom(), True)
 check("backpressure: a floor of 0 disables it",
       _Gate(0, 1).has_headroom(), True)
+with _tf.TemporaryDirectory() as _fresh:
+    _first = AcquisitionWorker(_Cfg(1e-9, f"{_fresh}/data/audio"), workspaces=lambda: [],
+                               sources=[], log=lambda m: None)
+    check("backpressure: a new installation, with no media folder yet, may download",
+          _first.has_headroom(), True)
 
 # The audio container must match the codec, or retain frees nothing.
 from promythium_engine.media import _AUDIO_CONTAINER  # noqa: E402

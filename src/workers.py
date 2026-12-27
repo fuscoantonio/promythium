@@ -693,7 +693,10 @@ class AcquisitionWorker(_Loop):
         self.sources = sources
 
     def headroom_gb(self) -> float:
-        return shutil.disk_usage(self.cfg.store.media_dir).free / 1e9
+        # a new installation has no folder until its first download, which waits on this
+        folder = Path(self.cfg.store.media_dir)
+        folder.mkdir(parents=True, exist_ok=True)
+        return shutil.disk_usage(folder).free / 1e9
 
     def floor_gb(self) -> float:
         return float(self.cfg.section("ingest").get("min_free_gb", 0) or 0)
