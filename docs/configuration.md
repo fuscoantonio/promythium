@@ -107,7 +107,7 @@ a volume at `/app/data`, writable by user id 10001.
 | `service.matrix_snapshots` | `data/matrices` | snapshots of the search vectors, for a fast restart (`null` turns them off) |
 | `service.console_dir` | `console/dist` | the operator console's built files; missing means no console, and `null` (`PROMYTHIUM_SERVICE_CONSOLE_DIR=null`) turns it off, for an instance the public reaches |
 
-`ingest.min_free_gb` (default 120) stops new downloads when the disk holding
+`ingest.min_free_gb` (default 20) stops new downloads when the disk holding
 `store.media_dir` has less free space than that.
 
 ## Object storage

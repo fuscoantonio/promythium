@@ -1,5 +1,9 @@
 # Running it
 
+The three parts on one machine: [your first video](first-video.md), with
+[`compose.yaml`](../compose.yaml). This page is what each part needs when you
+place them yourself.
+
 ## The image
 
 One `Dockerfile`, at the root, builds everything the service is: the service,

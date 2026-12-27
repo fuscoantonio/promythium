@@ -2310,6 +2310,10 @@ def conform(store, backend, other=None):
     check(backend, "an empty rollup computes rather than answering nothing",
           [(s["id"], s["reading"]) for s in store.entity_readings(eid)],
           [(_rid, "elias reads the chat, again")])
+    # Every archive nothing has read yet: the build finds nothing, and asking
+    # it again would never end.
+    check(backend, "an entity no reading covers has no stretches",
+          store.entity_readings(10**9), [])
     # A new reading, or a re-division, drops the ranked stretches of the
     # entities the content names.
     def _held():

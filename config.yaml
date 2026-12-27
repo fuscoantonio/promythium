@@ -173,7 +173,7 @@ ingest:
                              # solved by trying harder, and the failed run is
                              # reconsidered on the planner's next pass anyway
   backoff_s: 5               # doubles per attempt (5 -> 10 -> 20)
-  min_free_gb: 120           # refuse to download below this. Ingest fills disk
+  min_free_gb: 20            # refuse to download below this. Ingest fills disk
                              # at network speed and retain frees it at GPU
                              # speed, so without a floor the volume fills
   # May a remote node be handed content that needs an entitlement? The

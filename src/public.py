@@ -4,6 +4,7 @@ Its own module so the read side can be split out by moving a file. It serves
 no HTML: a client renders the pages and calls this.
 """
 from pathlib import Path
+from urllib.parse import quote
 import json
 from concurrent.futures import ThreadPoolExecutor
 import re
@@ -722,35 +723,58 @@ def _sound_alone(content, store) -> bool:
     a video."""
     if carries(content.type) == (AUDIO,):
         return True
-    return scheduler_mod.audio_only(content.media_key) and not store.has_evidence(content.id, "keyframe")
+    return scheduler_mod.audio_only(content.media_key or content.media_path) and not store.has_evidence(content.id, "keyframe")
+
+
+def _playable(c: Workspace, external_id: str, hide) -> tuple:
+    """The content and the type its stored media plays as, or 404. Private
+    workspaces only: a public workspace answers as if the route did not exist,
+    so public recordings are never handed out. A video kept only as its audio
+    is not served: its picture is gone, and a client plays it from its source
+    instead. Sound alone is served as sound (#40)."""
+    if not is_private(c.slug):
+        raise HTTPException(status_code=404, detail="Not Found")
+    content = _content_or_404(c, external_id, hide)
+    where = content.media_key or content.media_path or ""
+    suffix = Path(where).suffix.lower()
+    if scheduler_mod.audio_only(where):
+        kind = media_mod.AUDIO_TYPES.get(suffix) if _sound_alone(content, c.store) else None
+    else:
+        kind = _VIDEO_TYPES.get(suffix) if where else None
+    if not kind:
+        raise HTTPException(status_code=404,
+                            detail=f"no stored media for this content: {external_id}")
+    return content, kind
 
 
 @router.get("/api/{workspace}/content/{external_id}/recording")
 def recording(external_id: str, c: Workspace = Depends(resolve),
               hide: Hidden = Depends(hidden)) -> dict:
-    """A short-lived signed link to a content's stored media, for a client's own
-    player. Private workspaces only: a public workspace answers as if the
-    route did not exist, so public recordings are never handed out. A video
-    kept only as its audio is not served: its picture is gone, and a client
-    plays it from its source instead. Sound alone is served as sound (#40)."""
-    if not is_private(c.slug):
-        raise HTTPException(status_code=404, detail="Not Found")
-    content = _content_or_404(c, external_id, hide)
-    key = content.media_key or ""
-    suffix = Path(key).suffix.lower()
-    if scheduler_mod.audio_only(key):
-        kind = media_mod.AUDIO_TYPES.get(suffix) if _sound_alone(content, c.store) else None
-    else:
-        kind = _VIDEO_TYPES.get(suffix) if key else None
-    if not kind:
-        raise HTTPException(status_code=404,
-                            detail=f"no stored media for this content: {external_id}")
-    url = storage_mod.signed_url(key, expires_s=RECORDING_TTL_S, content_type=kind)
+    """Where a client's own player reads a content's stored media: a short-lived
+    signed link or, where the file is on this disk, a path here that takes the
+    same token as this route."""
+    content, kind = _playable(c, external_id, hide)
+    url = (storage_mod.signed_url(content.media_key, expires_s=RECORDING_TTL_S, content_type=kind)
+           if content.media_key else None)
+    if not url and content.media_path and Path(content.media_path).is_file():
+        url = f"/api/{c.slug}/content/{quote(external_id, safe='')}/recording/file"
     if not url:
         raise HTTPException(status_code=404,
-                            detail=f"no stored video for this content: {external_id}")
+                            detail=f"no stored media for this content: {external_id}")
     return {"external_id": external_id, "url": url, "expires_in": RECORDING_TTL_S,
             "content_type": kind}
+
+
+@router.get("/api/{workspace}/content/{external_id}/recording/file")
+def recording_file(external_id: str, c: Workspace = Depends(resolve),
+                   hide: Hidden = Depends(hidden)) -> FileResponse:
+    """The stored media itself, from this disk, with ranges for a player's seeking."""
+    content, kind = _playable(c, external_id, hide)
+    if not (content.media_path and Path(content.media_path).is_file()):
+        raise HTTPException(status_code=404,
+                            detail=f"no stored media for this content: {external_id}")
+    return FileResponse(content.media_path, media_type=kind,
+                        headers={"Cache-Control": "private, no-store"})
 
 
 @router.get("/api/{workspace}/traits")

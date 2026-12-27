@@ -220,6 +220,35 @@ check("its stored video is a signed link that expires, typed for a video player"
        ("audio/other/other01.mp4", public_mod.RECORDING_TTL_S, "video/mp4")))
 check("signing happened only for the one request that may have it", len(_signed), 1)
 
+# With no object storage the file is on this disk, and the service plays it itself.
+def _on_disk(slug, ext, path):
+    st = SqliteStore(str(db), workspace=slug)
+    cid = st.find_content_by_external_id(ext).id
+    st.set_media_key(cid, None)
+    st.set_media_path(cid, str(path))
+    st.close()
+
+
+_file = root / "other01.mp4"
+_file.write_bytes(b"0123456789")
+_on_disk("other", "other01", _file)
+_on_disk("pub", "open01", _file)
+_rec = client.get("/api/other/content/other01/recording", headers=OT)
+_play = _rec.json().get("url") or "/none"
+check("a video on this disk is played from the service",
+      (_rec.status_code, _play, _rec.json().get("content_type")),
+      (200, "/api/other/content/other01/recording/file", "video/mp4"))
+_part = client.get(_play, headers={**OT, "Range": "bytes=2-4"})
+check("...in ranges, so a player can seek, and kept by no shared cache",
+      (_part.status_code, _part.content, _part.headers.get("content-type"), _part.headers.get("cache-control")),
+      (206, b"234", "video/mp4", "private, no-store"))
+check("...only with the token", client.get(_play).status_code, 404)
+check("...and never from a public workspace",
+      client.get("/api/pub/content/open01/recording/file").status_code, 404)
+_file.unlink()
+check("a file that is gone is nothing to play",
+      [client.get(u, headers=OT).status_code for u in (_play, "/api/other/content/other01/recording")], [404, 404])
+
 check("keeping video is the admin's switch",
       client.post("/api/other/admin/keep-video", json={"keep": True}).status_code, 401)
 client.post("/api/other/admin/keep-video", headers=ADMIN, json={"keep": True})

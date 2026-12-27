@@ -311,7 +311,7 @@ check("graph: section vectors follow readings, and readings alone",
 check("graph: segment is cut from transcribe and diarize alone",
       ("segment" in HOST_BY_NAME, AFTER["segment"]), (True, ("transcribe", "diarize")))
 check("graph: attribute names segments; it does not cut them",
-      ("segment" in AFTER["attribute"], "build_prints" in AFTER["attribute"]), (True, True))
+      (AFTER["attribute"], "attribute" in dependents("build_prints")), (("segment",), True))
 check("graph: text vectors and divisions follow the cut, not the names",
       ("attribute" in AFTER["embed"], "segment" in AFTER["embed"],
        "attribute" in AFTER["sections"], "segment" in AFTER["sections"]), (False, True, False, True))
@@ -3887,7 +3887,7 @@ class _FakeVectorStore:
 
 
 class _FakeEngine:
-    def embed_texts(self, texts, kind="passage"):
+    def embed_texts(self, texts, kind="passage", encoder=None):
         class _R:
             vectors = np.array([[1.0, 0.0]], dtype=np.float32)
         return _R()
@@ -4695,6 +4695,11 @@ check("backpressure: acquisition runs at the floor",
       _Gate(120, 120).has_headroom(), True)
 check("backpressure: a floor of 0 disables it",
       _Gate(0, 1).has_headroom(), True)
+with _tf.TemporaryDirectory() as _fresh:
+    _first = AcquisitionWorker(_Cfg(1e-9, f"{_fresh}/data/audio"), workspaces=lambda: [],
+                               sources=[], log=lambda m: None)
+    check("backpressure: a new installation, with no media folder yet, may download",
+          _first.has_headroom(), True)
 
 # The audio container must match the codec, or retain frees nothing.
 from promythium_engine.media import _AUDIO_CONTAINER  # noqa: E402
@@ -7843,12 +7848,12 @@ class _Encoders:
     def __init__(self):
         self.calls = []
 
-    def embed_texts(self, texts, kind="passage"):
-        self.calls.append(("text", list(texts)))
-        return [[0.0]]
+    def embed_texts(self, texts, kind="passage", encoder=None):
+        self.calls.append(("text", encoder))
+        return type("V", (), {"vectors": [[0.0]]})()
 
     def encode_visual_texts(self, texts):
-        self.calls.append(("visual", list(texts)))
+        self.calls.append(("visual", None))
         return [[0.0]]
 
 
@@ -7864,13 +7869,15 @@ check("warm: the readings matrix is built in the encoder's space",
 _enc = _Encoders()
 _real_qe = _W.query_engine
 _W.query_engine = lambda: _enc
+_W.workspace_cfg = lambda ws: _FakeCfg("mini")
 try:
     _ew = _W._warm_encoders(_RWS(None))
 finally:
     _W.query_engine = _real_qe
-check("warm: both query encoders are loaded by encoding one word",
-      (sorted(k for k, _ in _enc.calls), _ew["encoders"]),
-      (["text", "visual"], ["embed_texts", "encode_visual_texts"]))
+    _W.workspace_cfg = _real_cfg_fn
+check("warm: both query encoders are loaded by encoding one word, the text one by its name",
+      (_enc.calls, _ew["encoders"]),
+      ([("text", {"model": "mini"}), ("visual", None)], ["embed_texts", "encode_visual_texts"]))
 check("warm: no query engine outside a service is not an error",
       _W._warm_encoders(_RWS(None))["resident"] if _W.query_engine() is None else False, False)
 check("warm: the readings and encoder warms belong to the matrices group",
@@ -9535,9 +9542,9 @@ check("apply: it starts the print stages and nothing downstream",
 # renumber every cluster under the operator mid-session.
 check("apply: it never starts the regroup",
       '"cluster"' in _apply, False)
-# build_prints is what attribute waits on, so starting the print is sufficient.
-check("apply: attribute really does wait on the prints",
-      ("build_prints" in AFTER["attribute"],
+# build_prints is what refreshes attribute, so starting the print is sufficient.
+check("apply: attribute really does follow the prints",
+      ("attribute" in dependents("build_prints"),
        "label" in AFTER["build_prints"]), (True, True))
 
 
@@ -10148,8 +10155,9 @@ check("serving_name is the writing model until embed.serve says otherwise",
       (_sem.serving_name(_same), _sem.encoder_name(_same)), ("embeddinggemma-300m", "embeddinggemma-300m"))
 check("embed.serve moves the READ side only; the write side does not see it",
       (_sem.serving_name(_window), _sem.encoder_name(_window)), ("e5-large-v2", "embeddinggemma-300m"))
-check("serving_spec names the serving model only when it differs from the writing one",
-      (_sem.serving_spec(_same), _sem.serving_spec(_window)), (None, {"model": "intfloat/e5-large-v2"}))
+check("serving_spec names the writing encoder, whole, until embed.serve names another",
+      (_sem.serving_spec(_EmbCfg(model="google/embeddinggemma-300m", dims=256)), _sem.serving_spec(_window)),
+      ({"model": "google/embeddinggemma-300m", "dims": 256}, {"model": "intfloat/e5-large-v2"}))
 check("encoder_status wants the SERVING space and says what is being written",
       {k: _sem.encoder_status(None, _window, counts=[("e5-large-v2", 5), ("embeddinggemma-300m", 2)])[k]
        for k in ("want", "writing", "matching", "other")},
@@ -10167,9 +10175,8 @@ class _QEngine:
 _qe = _QEngine()
 _sem.encode_query(_qe, _same, "hello")
 _sem.encode_query(_qe, _window, "hello")
-check("a query encodes in the engine's configured space when serving == writing, and names the serving "
-      "model when they differ",
-      _QEngine.calls, [(["hello"], "query", {}), (["hello"], "query", {"encoder": {"model": "intfloat/e5-large-v2"}})])
+check("a query always names its encoder, never the engine's default",
+      _QEngine.calls, [(["hello"], "query", {"encoder": {"model": "google/embeddinggemma-300m"}}), (["hello"], "query", {"encoder": {"model": "intfloat/e5-large-v2"}})])
 
 _yaml = {"embed": {"model": "intfloat/e5-large-v2", "serve": None, "dims": None, "query_prefix": None}}
 _cfg_apply_env(_yaml, env={"PROMYTHIUM_EMBED_SERVE": "intfloat/e5-large-v2", "PROMYTHIUM_EMBED_MODEL": "google/embeddinggemma-300m",
@@ -11229,6 +11236,21 @@ check("scheduler: labels landing after the index make it stale",
           _tg_indexed + [(1, "section_activities", "2026-01-01T00:07:00")])).host_ready()}, True)
 check("scheduler: a re-run of section_activities reaches the index in the dependents walk",
       "index_readings" in dependents("section_activities"), True)
+
+# A new workspace: nobody has named a voice, so there are no prints, and what was
+# said is still offered to be searched
+_nw_offered = lambda runs: {(w.stage, w.content_id) for w in _PlanScheduler(_PlanFakeStore(runs)).host_ready()}  # noqa: E731
+_nw_cut = [(1, "ingest", "2026-01-01T00:00:00"), (1, "transcribe", "2026-01-01T00:01:00"),
+           (1, "diarize", "2026-01-01T00:01:00"), (None, "cluster", "2026-01-01T00:01:30"),
+           (1, "segment", "2026-01-01T00:02:00")]
+_nw_named = _nw_cut + [(1, "attribute", "2026-01-01T00:03:00"), (1, "index", "2026-01-01T00:04:00")]
+check("scheduler: with nobody named yet, attribute runs once and the index follows it",
+      [("attribute", 1) in _nw_offered(_nw_cut), ("index", 1) in _nw_offered(_nw_named[:-1]),
+       ("attribute", 1) in _nw_offered(_nw_named), ("index", 1) in _nw_offered(_nw_named)],
+      [True, True, False, False])
+check("scheduler: the first prints make attribute stale",
+      ("attribute", 1) in _nw_offered(_nw_named + [(None, "label", "2026-01-01T00:05:00"),
+                                                   (None, "build_prints", "2026-01-01T00:06:00")]), True)
 
 # An account stop holds paid work rather than re-offering it to fail again.
 from src.scheduler import account_stop as _astop, hold_paid as _hold_paid  # noqa: E402
