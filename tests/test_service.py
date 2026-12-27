@@ -1885,6 +1885,14 @@ check("label: a second human name on named observations is refused, naming who i
       (409, 31, [_who], ["replace", "rest"]))
 check("label: ...and refusing enrolled nobody",
       "somebody new" in {n.lower() for n in store.entity_names().values()}, False)
+_out = [[r["content_id"], r["local_label"]] for r in store.conn.execute(
+    "SELECT DISTINCT content_id, local_label FROM observation WHERE workspace_id=? "
+    "AND modality='face' AND cluster_id=31", (store.workspace_id,))]
+_left = client.post("/api/t/admin/label", headers=ADMIN,
+                    json={"cluster_id": 31, "name": "Somebody New", "modality": "face",
+                          "exclude_groups": _out})
+check("label: a name on a group this verdict leaves out is no conflict",
+      (bool(_out), _left.status_code, _left.json().get("written")), (True, 200, 0))
 _rest = client.post("/api/t/admin/label", headers=ADMIN,
                     json={"cluster_id": 31, "name": "Somebody New", "modality": "face",
                           "on_conflict": "rest"}).json()

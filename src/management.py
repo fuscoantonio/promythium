@@ -1327,7 +1327,7 @@ def admin_label(body: _Label, c: Workspace = Depends(resolve)) -> dict:
     if body.on_conflict == "refuse":
         met = [{"cluster_id": cid, "names": names} for cid in ids
                if (names := review_mod.conflicts(c.store, cid, body.name, body.modality,
-                                                 body.content_id))]
+                                                 body.content_id, body.exclude_groups))]
         if met:
             raise HTTPException(409, {
                 "conflict": {
