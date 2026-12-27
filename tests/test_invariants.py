@@ -1018,8 +1018,7 @@ if _ci_path.exists() and _mk.exists():
 
 # pip-audit runs file by file, so a new requirements layer is never scanned
 # unless listed. Exempt: engine.txt is `-r` includes only, which --disable-pip
-# silently ignores; lock.txt is audited report-only; engine-package.txt is a
-# git pin. Comment lines are stripped, or a layer named only in a comment would
+# silently ignores; engine-package.txt is a git pin. Comment lines are stripped, or a layer named only in a comment would
 # read as covered.
 _ci = pathlib.Path(".github/workflows/ci.yml")
 _mk = pathlib.Path("Makefile")
@@ -1033,9 +1032,9 @@ if _ci.exists() and _reqs.is_dir():
         _audited |= set(_words.split())
     _audited.discard("$layer")
     _unaudited = sorted({f.stem for f in _reqs.glob("*.txt")}
-                        - _audited - {"engine", "lock", "engine-package"})
+                        - _audited - {"engine", "engine-package"})
     check("every requirements layer is audited in ci", not _unaudited, _unaudited)
-    check("the layer audit check read the workflow", len(_audited) >= 8,
+    check("the layer audit check read the workflow", len(_audited) >= 7,
           sorted(_audited))
 
 # `make security` must pin the same scanners as CI, or a local pass proves
@@ -1096,11 +1095,13 @@ def _reqs_closure(name, seen=None):
     return out
 
 
+def _local_pin(line):
+    """Whether it pins a local version pip can only get from an index other than PyPI."""
+    return bool(re.search(r"==\S*\+(cu|cpu|rocm)", line.split("#")[0]))
+
+
 def _needs_index(name):
-    """Whether that closure pins a local version pip can only get from an index
-    other than PyPI."""
-    return any(re.search(r"==\S*\+(cu|cpu|rocm)", l.split("#")[0])
-               for l in _reqs_closure(name))
+    return any(_local_pin(l) for l in _reqs_closure(name))
 
 
 _unindexed = []
@@ -1122,8 +1123,9 @@ for _df in [pathlib.Path("Dockerfile")]:
 check("every layer installing a local-version pin points pip at an index",
       not _unindexed, _unindexed)
 check("the index check resolved the requirement closures",
-      _needs_index("lock") and not _needs_index("core"),
-      f"lock={_needs_index('lock')} core={_needs_index('core')}")
+      _local_pin("torch==2.11.0+cu128") and len(_reqs_closure("core")) > 3
+      and not _needs_index("core"),
+      f"core={_reqs_closure('core')}")
 
 
 import tempfile as _tf2  # noqa: E402

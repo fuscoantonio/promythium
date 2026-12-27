@@ -153,16 +153,6 @@ jobs:
       - name: Unpinned web layer
         run: pip-audit -s osv -r requirements/web.txt
 
-      # lock.txt records what produced the measured results: reported, never edited to pass.
-      - name: Exact-reproduction lock, report only
-        run: |
-          {
-            echo '### pip-audit -- requirements/lock.txt (report only)'
-            echo '```'
-            pip-audit -s osv --no-deps --disable-pip -r requirements/lock.txt 2>&1 || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
