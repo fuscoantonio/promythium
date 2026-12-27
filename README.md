@@ -108,7 +108,7 @@ curl -X POST http://127.0.0.1:8000/api/demo/admin/content \
   -d '{"uri": "https://www.youtube.com/watch?v=VIDEO_ID"}'
 ```
 
-The catalogue reads the link within five minutes. Processing starts when an
+The catalogue reads the link within half a minute. Processing starts when an
 engine and agent connect: see [Running it](docs/running.md#the-engine-and-the-agent).
 
 ## Documentation

@@ -27,6 +27,13 @@ services:
       HOST: 0.0.0.0
       ENGINE_TOKEN: ${ENGINE_TOKEN:?missing in .env}
       HF_TOKEN: ${HF_TOKEN:?missing in .env}
+      # the engine calls the language model with its own settings, so it needs the same ones
+      ENGINE_ANALYSIS_BACKEND: ${PROMYTHIUM_ANALYSIS_BACKEND:-ollama}
+      ENGINE_ANALYSIS_BASE_URL: ${PROMYTHIUM_ANALYSIS_BASE_URL:-}
+      ENGINE_ANALYSIS_MODEL: ${PROMYTHIUM_ANALYSIS_MODEL:-}
+      ENGINE_ANALYSIS_API_KEY_ENV: ${PROMYTHIUM_ANALYSIS_API_KEY_ENV:-}
+      ENGINE_ANALYSIS_THINKING: minimal
+      ENGINE_ANALYSIS_MAX_OUTPUT_TOKENS: "4096"
       LLM_API_KEY: ${LLM_API_KEY:-}
       ENGINE_EVICT_ON_COLLECT: "1"
       MALLOC_ARENA_MAX: "4"       # glibc's default holds on to gigabytes across the engine's threads

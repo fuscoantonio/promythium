@@ -176,8 +176,11 @@ download.
 
 Readings, activities, summaries, findings by trait and `analysis` need a language
 model. The
-engine calls it; these settings travel from the service to the engine with each
-job.
+engine calls it with its own settings: only `analysis` takes the service's, which
+travel with the job. So **set the same values on both**, here and as
+`ENGINE_ANALYSIS_*` on the engine. The example `compose.yaml` fills both from the
+`PROMYTHIUM_ANALYSIS_*` lines of `.env`. An agent takes paid work only when its
+engine names a model.
 
 | setting | default | |
 |---|---|---|

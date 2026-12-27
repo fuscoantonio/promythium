@@ -96,7 +96,7 @@ search:
 # Walking a source is scheduled work, not something a request thread does.
 # These are the cadences; sources arrive through POST admin/content.
 catalogue:
-  poll_s: 300          # how often the worker looks for a source that is due
+  poll_s: 30           # how often the worker looks for a source that is due
   interval_s: 21600    # how stale a catalogue may get (6h)
 
 sources:
