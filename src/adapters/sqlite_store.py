@@ -1119,9 +1119,17 @@ class SqliteStore:
         From the rollup, computing on a miss, so a rollup that has not caught up is
         slow, never wrong.
         """
+        rows = self._entity_readings_rolled(entity_id, limit)
+        # never built, or built before this entity existed. Read again once and no
+        # more: an entity no reading covers stays empty however often it is built
+        if not rows and self.rebuild_entity_readings(entity_id):
+            rows = self._entity_readings_rolled(entity_id, limit)
+        return [self._reading_out(r) for r in rows]
+
+    def _entity_readings_rolled(self, entity_id: int, limit: int) -> list:
         # the biggest share first; among equals, the oldest first. Said here, not in
         # the SQL, where the plan check reads a comment as the rest of the query
-        rows = self.conn.execute("""
+        return self.conn.execute("""
             SELECT rd.id, rd.locator_type, rd.start_pos, rd.end_pos,
                    rd.evidence, rd.text,
                    c.external_id, c.title AS content_title, c.published_at,
@@ -1138,11 +1146,6 @@ class SqliteStore:
             WHERE er.workspace_id=? AND er.entity_id=?
             ORDER BY er.share DESC, c.published_at IS NULL, c.published_at ASC, rd.start_pos ASC
             LIMIT ?""", (self.workspace_id, entity_id, limit)).fetchall()
-        if not rows:
-            if self.rebuild_entity_readings(entity_id):
-                return self.entity_readings(entity_id, limit, sample)
-            return []
-        return [self._reading_out(r) for r in rows]
 
     def _reading_out(self, r) -> dict:
         div = _unjson(r["division"]) or {}

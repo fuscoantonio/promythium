@@ -1171,7 +1171,15 @@ class PostgresStore:
         `_entity_stats_row` does: a rollup that has not caught up must degrade to
         slowness, never to a wrong answer.
         """
-        rows = self.conn.execute("""
+        rows = self._entity_readings_rolled(entity_id, limit)
+        # never built, or built before this entity existed. Read again once and no
+        # more: an entity no reading covers stays empty however often it is built
+        if not rows and self.rebuild_entity_readings(entity_id):
+            rows = self._entity_readings_rolled(entity_id, limit)
+        return [self._reading_out(r) for r in rows]
+
+    def _entity_readings_rolled(self, entity_id: int, limit: int) -> list:
+        return self.conn.execute("""
             SELECT rd.id, rd.locator_type, rd.start_pos, rd.end_pos,
                    rd.evidence, rd.text,
                    c.external_id, c.title AS content_title, c.published_at,
@@ -1191,12 +1199,6 @@ class PostgresStore:
             -- first, so a run of full shares reads as their story in order (#1428)
             ORDER BY er.share DESC, c.published_at ASC NULLS LAST, rd.start_pos ASC
             LIMIT %s""", (self.workspace_id, entity_id, limit)).fetchall()
-        if not rows:
-            # never built, or built before this entity existed
-            if self.rebuild_entity_readings(entity_id):
-                return self.entity_readings(entity_id, limit, sample)
-            return []
-        return [self._reading_out(r) for r in rows]
 
     def _reading_out(self, r) -> dict:
         div = _unjson(r["division"]) or {}
