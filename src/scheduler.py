@@ -317,8 +317,10 @@ DERIVATIONS: tuple[HostWork, ...] = (
     # so a label (which re-runs `attribute`) rewrites claims and never a boundary.
     HostWork("segment", Scope.CONTENT, after=("transcribe", "diarize"),
              description="words x turns -> segments, cut by voice"),
+    # Refreshed by the prints, not after them: there are none until a person
+    # names a voice, and until this has run nothing can be searched.
     HostWork("attribute", Scope.CONTENT,
-             after=("segment", "build_prints"),
+             after=("segment",), refreshed_by=("build_prints",),
              description="segments x turns x prints -> speaker claims"),
     HostWork("vote_clusters", Scope.CORPUS,
              after=("cluster", "cluster_faces", "build_prints", "build_faceprints",
@@ -788,26 +790,25 @@ class Scheduler:
         Every dependency must have run at least once: a dependency that never
         ran contributes "", which would silently lose the max().
         """
+        def landed(d: str) -> str:
+            if LEDGER_SCOPE[d] is not Scope.CONTENT:
+                return corpus.get(d, "")
+            if cid is not None:
+                return per_content.get((cid, d), "")
+            # "has this content-scoped stage run anywhere", from the map
+            # _run_times already built
+            return self._newest_content_stage.get(d, "")
+
         deps_done, newest, missing = True, "", []
         for d in self._after(stage, cid):
-            if LEDGER_SCOPE[d] is Scope.CONTENT and cid is not None:
-                dep_time = per_content.get((cid, d), "")
-            elif LEDGER_SCOPE[d] is Scope.CONTENT:
-                # "has this content-scoped stage run anywhere", from the map
-                # _run_times already built
-                dep_time = self._newest_content_stage.get(d, "")
-            else:
-                dep_time = corpus.get(d, "")
+            dep_time = landed(d)
             if not dep_time:
                 deps_done = False
                 missing.append(d)
             newest = max(newest, dep_time)
         # moves the newest time only: one that never ran is nothing to be stale against
         for d in REFRESHED.get(stage, ()):
-            if cid is not None:
-                newest = max(newest, per_content.get((cid, d), ""))
-            else:
-                newest = max(newest, self._newest_content_stage.get(d, ""))
+            newest = max(newest, landed(d))
         return deps_done, newest, missing
 
 

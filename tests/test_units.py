@@ -311,7 +311,7 @@ check("graph: section vectors follow readings, and readings alone",
 check("graph: segment is cut from transcribe and diarize alone",
       ("segment" in HOST_BY_NAME, AFTER["segment"]), (True, ("transcribe", "diarize")))
 check("graph: attribute names segments; it does not cut them",
-      ("segment" in AFTER["attribute"], "build_prints" in AFTER["attribute"]), (True, True))
+      (AFTER["attribute"], "attribute" in dependents("build_prints")), (("segment",), True))
 check("graph: text vectors and divisions follow the cut, not the names",
       ("attribute" in AFTER["embed"], "segment" in AFTER["embed"],
        "attribute" in AFTER["sections"], "segment" in AFTER["sections"]), (False, True, False, True))
@@ -9540,9 +9540,9 @@ check("apply: it starts the print stages and nothing downstream",
 # renumber every cluster under the operator mid-session.
 check("apply: it never starts the regroup",
       '"cluster"' in _apply, False)
-# build_prints is what attribute waits on, so starting the print is sufficient.
-check("apply: attribute really does wait on the prints",
-      ("build_prints" in AFTER["attribute"],
+# build_prints is what refreshes attribute, so starting the print is sufficient.
+check("apply: attribute really does follow the prints",
+      ("attribute" in dependents("build_prints"),
        "label" in AFTER["build_prints"]), (True, True))
 
 
@@ -11234,6 +11234,21 @@ check("scheduler: labels landing after the index make it stale",
           _tg_indexed + [(1, "section_activities", "2026-01-01T00:07:00")])).host_ready()}, True)
 check("scheduler: a re-run of section_activities reaches the index in the dependents walk",
       "index_readings" in dependents("section_activities"), True)
+
+# A new workspace: nobody has named a voice, so there are no prints, and what was
+# said is still offered to be searched
+_nw_offered = lambda runs: {(w.stage, w.content_id) for w in _PlanScheduler(_PlanFakeStore(runs)).host_ready()}  # noqa: E731
+_nw_cut = [(1, "ingest", "2026-01-01T00:00:00"), (1, "transcribe", "2026-01-01T00:01:00"),
+           (1, "diarize", "2026-01-01T00:01:00"), (None, "cluster", "2026-01-01T00:01:30"),
+           (1, "segment", "2026-01-01T00:02:00")]
+_nw_named = _nw_cut + [(1, "attribute", "2026-01-01T00:03:00"), (1, "index", "2026-01-01T00:04:00")]
+check("scheduler: with nobody named yet, attribute runs once and the index follows it",
+      [("attribute", 1) in _nw_offered(_nw_cut), ("index", 1) in _nw_offered(_nw_named[:-1]),
+       ("attribute", 1) in _nw_offered(_nw_named), ("index", 1) in _nw_offered(_nw_named)],
+      [True, True, False, False])
+check("scheduler: the first prints make attribute stale",
+      ("attribute", 1) in _nw_offered(_nw_named + [(None, "label", "2026-01-01T00:05:00"),
+                                                   (None, "build_prints", "2026-01-01T00:06:00")]), True)
 
 # An account stop holds paid work rather than re-offering it to fail again.
 from src.scheduler import account_stop as _astop, hold_paid as _hold_paid  # noqa: E402
