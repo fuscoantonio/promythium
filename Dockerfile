@@ -73,8 +73,10 @@ COPY db/ ./db/
 COPY config.yaml ./
 COPY --from=console /src/dist/ ./console/dist/
 
-# Media lands under /app/data: the mounted volume must be writable by uid 10001.
-RUN useradd --system --uid 10001 --no-create-home app
+# A new named volume takes the owner of the directory it is mounted on; a host
+# directory mounted here must be writable by uid 10001.
+RUN useradd --system --uid 10001 --no-create-home app \
+ && mkdir -p data scratch && chown app data scratch
 USER app
 
 EXPOSE 8000

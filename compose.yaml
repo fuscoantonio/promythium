@@ -1,0 +1,56 @@
+# promythium on one machine with an NVIDIA GPU: docs/first-video.md
+name: promythium
+
+services:
+  service:
+    image: promythium:local
+    build:
+      context: .
+      args: {ENCODER: "0"}        # the engine encodes search queries
+    restart: unless-stopped
+    env_file: .env
+    environment: &core
+      PROMYTHIUM_ADMIN_TOKEN: ${PROMYTHIUM_ADMIN_TOKEN:?missing in .env}
+      PROMYTHIUM_DISPATCH_TOKEN: ${PROMYTHIUM_DISPATCH_TOKEN:?missing in .env}
+      PROMYTHIUM_ENGINE_URL: http://engine:8600
+      PROMYTHIUM_ENGINE_TOKEN: ${ENGINE_TOKEN:?missing in .env}
+    ports: ["127.0.0.1:${PROMYTHIUM_PORT:-8000}:8000"]
+    volumes: ["data:/app/data"]
+
+  engine:
+    image: promythium-engine:local
+    build:
+      # the tag in requirements/engine-package.txt
+      context: https://github.com/fuscoantonio/promythium-engine.git#v0.1.0
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      ENGINE_TOKEN: ${ENGINE_TOKEN:?missing in .env}
+      HF_TOKEN: ${HF_TOKEN:?missing in .env}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      ENGINE_EVICT_ON_COLLECT: "1"
+      MALLOC_ARENA_MAX: "4"       # glibc's default holds on to gigabytes across the engine's threads
+    volumes: ["models:/app/data/models", "scratch:/app/scratch"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+
+  agent:
+    image: promythium:local
+    command: ["python", "-m", "src.agent"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *core
+      PROMYTHIUM_DISPATCH_URL: http://service:8000
+      PROMYTHIUM_AGENT_NAME: local
+      PROMYTHIUM_AGENT_MEDIA_DIR: /app/scratch/pull
+    # scratch: media reaches the engine by path. data: the frames and faces the service serves.
+    volumes: ["data:/app/data", "scratch:/app/scratch"]
+    depends_on: [service, engine]
+
+volumes:
+  data:
+  models:
+  scratch:

@@ -975,6 +975,28 @@ if _di.exists():
           not _shadowed, _shadowed)
 
 
+# The example compose file builds the engine from its repository, at a tag it
+# names itself: a second copy of the pin.
+_compose = _yaml_img.safe_load(pathlib.Path("compose.yaml").read_text())
+_engine_tag = _compose["services"]["engine"]["build"]["context"].rpartition("#")[2]
+_pinned_tag = pathlib.Path("requirements/engine-package.txt").read_text().rstrip().rpartition("@")[2]
+check("compose builds the engine at the tag the service pins",
+      _engine_tag == _pinned_tag and _engine_tag.startswith("v"), (_engine_tag, _pinned_tag))
+
+# A variable for a setting that does not exist is ignored in silence.
+_example_vars = re.findall(r"^(?:# )?(PROMYTHIUM_[A-Z_]+)=", pathlib.Path(".env.example").read_text(), re.M)
+_leaves = set()
+def _walk_leaves(node, path):
+    for k, v in node.items():
+        if isinstance(v, dict) and v:
+            _walk_leaves(v, path + [k])
+        else:
+            _leaves.add("_".join(["PROMYTHIUM", *path, k]).upper())
+_walk_leaves(_yaml_img.safe_load(pathlib.Path("config.yaml").read_text()), [])
+check(".env.example names only settings that exist",
+      len(_example_vars) >= 6 and not set(_example_vars) - _leaves, sorted(set(_example_vars) - _leaves))
+
+
 # CI and `make test` must run the SAME suites, and every suite named must exist.
 _ci_path = pathlib.Path(".github/workflows/ci.yml")
 _mk = pathlib.Path("Makefile")
