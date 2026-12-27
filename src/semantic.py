@@ -57,14 +57,15 @@ def serving_name(cfg) -> str:
     return (section.get("serve") or section["model"]).split("/")[-1]
 
 
-def serving_spec(cfg) -> dict | None:
-    """What to hand the engine for a query: None when serving and writing are the
-    same model, else the serving model by name, at its full width.
+def serving_spec(cfg) -> dict:
+    """The encoder a query names to the engine, always: an engine elsewhere has a
+    default of its own, and falling back on it encodes into the wrong space. The
+    writing encoder, or `embed.serve` at its full width.
     """
     section = cfg.section("embed")
     serve = section.get("serve")
     if not serve or serve.split("/")[-1] == section["model"].split("/")[-1]:
-        return None
+        return encoder_spec(cfg)
     return {"model": serve}
 
 
@@ -107,9 +108,7 @@ def encode_query(engine, cfg, text: str) -> np.ndarray:
     embedder the embed stage writes with (the serving model during an encoder
     change).
     """
-    spec = serving_spec(cfg)
-    out = engine.embed_texts([text], kind="query", encoder=spec) if spec else \
-        engine.embed_texts([text], kind="query")
+    out = engine.embed_texts([text], kind="query", encoder=serving_spec(cfg))
     return np.asarray(out.vectors[0], dtype=np.float32)
 
 

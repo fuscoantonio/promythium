@@ -264,13 +264,14 @@ def _warm_encoders(workspace) -> dict:
     engine = query_engine()
     if engine is None:
         return {"resident": False, "reason": "no query engine"}
+    from . import semantic
     done = []
-    for name in ("embed_texts", "encode_visual_texts"):
-        fn = getattr(engine, name, None)
-        if fn is None:
-            continue
-        fn(["warm"])
-        done.append(name)
+    if hasattr(engine, "embed_texts"):
+        semantic.encode_query(engine, workspace_cfg(workspace), "warm")
+        done.append("embed_texts")
+    if hasattr(engine, "encode_visual_texts"):
+        engine.encode_visual_texts(["warm"])
+        done.append("encode_visual_texts")
     return {"resident": bool(done), "encoders": done}
 
 

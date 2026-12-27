@@ -3887,7 +3887,7 @@ class _FakeVectorStore:
 
 
 class _FakeEngine:
-    def embed_texts(self, texts, kind="passage"):
+    def embed_texts(self, texts, kind="passage", encoder=None):
         class _R:
             vectors = np.array([[1.0, 0.0]], dtype=np.float32)
         return _R()
@@ -7848,12 +7848,12 @@ class _Encoders:
     def __init__(self):
         self.calls = []
 
-    def embed_texts(self, texts, kind="passage"):
-        self.calls.append(("text", list(texts)))
-        return [[0.0]]
+    def embed_texts(self, texts, kind="passage", encoder=None):
+        self.calls.append(("text", encoder))
+        return type("V", (), {"vectors": [[0.0]]})()
 
     def encode_visual_texts(self, texts):
-        self.calls.append(("visual", list(texts)))
+        self.calls.append(("visual", None))
         return [[0.0]]
 
 
@@ -7869,13 +7869,15 @@ check("warm: the readings matrix is built in the encoder's space",
 _enc = _Encoders()
 _real_qe = _W.query_engine
 _W.query_engine = lambda: _enc
+_W.workspace_cfg = lambda ws: _FakeCfg("mini")
 try:
     _ew = _W._warm_encoders(_RWS(None))
 finally:
     _W.query_engine = _real_qe
-check("warm: both query encoders are loaded by encoding one word",
-      (sorted(k for k, _ in _enc.calls), _ew["encoders"]),
-      (["text", "visual"], ["embed_texts", "encode_visual_texts"]))
+    _W.workspace_cfg = _real_cfg_fn
+check("warm: both query encoders are loaded by encoding one word, the text one by its name",
+      (_enc.calls, _ew["encoders"]),
+      ([("text", {"model": "mini"}), ("visual", None)], ["embed_texts", "encode_visual_texts"]))
 check("warm: no query engine outside a service is not an error",
       _W._warm_encoders(_RWS(None))["resident"] if _W.query_engine() is None else False, False)
 check("warm: the readings and encoder warms belong to the matrices group",
@@ -10153,8 +10155,9 @@ check("serving_name is the writing model until embed.serve says otherwise",
       (_sem.serving_name(_same), _sem.encoder_name(_same)), ("embeddinggemma-300m", "embeddinggemma-300m"))
 check("embed.serve moves the READ side only; the write side does not see it",
       (_sem.serving_name(_window), _sem.encoder_name(_window)), ("e5-large-v2", "embeddinggemma-300m"))
-check("serving_spec names the serving model only when it differs from the writing one",
-      (_sem.serving_spec(_same), _sem.serving_spec(_window)), (None, {"model": "intfloat/e5-large-v2"}))
+check("serving_spec names the writing encoder, whole, until embed.serve names another",
+      (_sem.serving_spec(_EmbCfg(model="google/embeddinggemma-300m", dims=256)), _sem.serving_spec(_window)),
+      ({"model": "google/embeddinggemma-300m", "dims": 256}, {"model": "intfloat/e5-large-v2"}))
 check("encoder_status wants the SERVING space and says what is being written",
       {k: _sem.encoder_status(None, _window, counts=[("e5-large-v2", 5), ("embeddinggemma-300m", 2)])[k]
        for k in ("want", "writing", "matching", "other")},
@@ -10172,9 +10175,8 @@ class _QEngine:
 _qe = _QEngine()
 _sem.encode_query(_qe, _same, "hello")
 _sem.encode_query(_qe, _window, "hello")
-check("a query encodes in the engine's configured space when serving == writing, and names the serving "
-      "model when they differ",
-      _QEngine.calls, [(["hello"], "query", {}), (["hello"], "query", {"encoder": {"model": "intfloat/e5-large-v2"}})])
+check("a query always names its encoder, never the engine's default",
+      _QEngine.calls, [(["hello"], "query", {"encoder": {"model": "google/embeddinggemma-300m"}}), (["hello"], "query", {"encoder": {"model": "intfloat/e5-large-v2"}})])
 
 _yaml = {"embed": {"model": "intfloat/e5-large-v2", "serve": None, "dims": None, "query_prefix": None}}
 _cfg_apply_env(_yaml, env={"PROMYTHIUM_EMBED_SERVE": "intfloat/e5-large-v2", "PROMYTHIUM_EMBED_MODEL": "google/embeddinggemma-300m",
