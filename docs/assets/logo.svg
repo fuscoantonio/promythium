@@ -22,13 +22,18 @@
       <stop offset="72%" stop-color="#0f2d25"/>
       <stop offset="100%" stop-color="#1c4a3e"/>
     </radialGradient>
-    <!-- Warm brass amber diamond key -->
-    <radialGradient id="brass" cx="42%" cy="32%" r="74%">
+    <radialGradient id="brass" cx="40%" cy="32%" r="74%">
       <stop offset="0%" stop-color="#fff0c8"/>
-      <stop offset="35%" stop-color="#f2c461"/>
-      <stop offset="75%" stop-color="#d48c28"/>
+      <stop offset="36%" stop-color="#f2c461"/>
+      <stop offset="76%" stop-color="#d48c28"/>
       <stop offset="100%" stop-color="#a15d1a"/>
     </radialGradient>
+    <linearGradient id="brass-lin" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#fff0c8"/>
+      <stop offset="36%" stop-color="#f2c461"/>
+      <stop offset="76%" stop-color="#d48c28"/>
+      <stop offset="100%" stop-color="#a15d1a"/>
+    </linearGradient>
     <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#7bc4a9" stop-opacity="0.72"/>
       <stop offset="55%" stop-color="#e3d2a4" stop-opacity="0.5"/>
@@ -38,10 +43,10 @@
       <path d="M 256 64
                C 362 64, 444 140, 444 238
                C 444 334, 366 408, 266 410
-               C 210 412, 162 430, 128 456
-               C 114 466, 98 458, 100 442
-               C 104 404, 114 374, 128 352
-               C 86 320, 68 282, 68 238
+               C 212 411, 166 426, 130 452
+               C 116 462, 101 454, 103 438
+               C 108 400, 118 370, 136 346
+               C 96 318, 68 282, 68 238
                C 68 140, 150 64, 256 64 Z"/>
     </clipPath>
   </defs>
@@ -59,11 +64,11 @@
              C 248 416, 308 356, 336 276
              C 362 202, 368 136, 358 84 Z"
           fill="url(#lower-fold)"/>
-    <path d="M 64 294
-             C 116 346, 184 372, 266 372
-             C 214 398, 158 430, 108 468
-             L 64 468 Z"
-          fill="#0a231c" opacity="0.72"/>
+    <path d="M 58 318
+             C 120 356, 194 374, 274 374
+             C 220 404, 158 434, 104 468
+             L 58 468 Z"
+          fill="#0a231c" opacity="0.52"/>
   </g>
 
   <ellipse cx="256" cy="238" rx="116" ry="102" fill="url(#hollow)"/>
@@ -73,15 +78,7 @@
            C 306 136, 350 168, 364 220"
         fill="none" stroke="url(#rim)" stroke-width="4.5" stroke-linecap="round"/>
 
-  <path d="M 256 154
-           C 268 196, 298 226, 340 238
-           C 298 250, 268 280, 256 322
-           C 244 280, 214 250, 172 238
-           C 214 226, 244 196, 256 154 Z"
-        fill="url(#brass)"/>
-
-  <path d="M 256 154
-           C 244 196, 214 226, 172 238
-           L 256 238 Z"
-        fill="#fff8e3" opacity="0.38"/>
+  <path d="M 256 164 L 322 238 L 256 312 L 190 238 Z" fill="url(#brass-lin)"/>
+  <path d="M 256 164 L 256 238 L 190 238 Z" fill="#fff8e3" opacity="0.34"/>
+  <path d="M 256 238 L 322 238 L 256 312 Z" fill="#8b4d12" opacity="0.18"/>
 </svg>
