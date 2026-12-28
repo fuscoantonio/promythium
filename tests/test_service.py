@@ -3512,14 +3512,14 @@ check("security: every answer says how it may be treated",
        bool(_h.get("Strict-Transport-Security"))),
       ("nosniff", True, True))
 # A dependency runs only once a route has MATCHED, so the router's own error paths
-# (HEAD to a GET-only path, an unknown path) need the backstop middleware.
+# (DELETE on a GET-only path, an unknown path) need the backstop middleware.
 _bs_app = FastAPI()
 _bs_app.include_router(public_mod.router)
 _bs_app.middleware("http")(service_mod._security_headers_backstop)
 _bs = TestClient(_bs_app)
 check("security: the router's own 405 and 404 carry them too",
       [(r.status_code, r.headers.get("X-Content-Type-Options"))
-       for r in (_bs.head("/api/t/stats"), _bs.get("/api/t/no-such-route"))],
+       for r in (_bs.delete("/api/t/stats"), _bs.get("/api/t/no-such-route"))],
       [(405, "nosniff"), (404, "nosniff")])
 
 # Added, never overwritten: the management router sets its own Cache-Control.
