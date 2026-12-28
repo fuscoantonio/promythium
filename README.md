@@ -72,6 +72,11 @@ Two open source examples, each a separate project on the same API:
 Without an engine and agent the service still runs: it catalogues sources,
 stores media and serves everything already processed.
 
+![The console asking whether a voice is Sherlock Holmes, with what it said in each recording as evidence](docs/console.jpg)
+
+*Naming a voice in the console: what it says and where, the name promythium
+suggests, and the choice to accept it, say it is two people, or say it is not a person.*
+
 ## Quick start
 
 **With Docker and an NVIDIA GPU**, everything runs from one compose file: the
