@@ -21,7 +21,7 @@ services:
     image: promythium-engine:local
     build:
       # the tag in requirements/engine-package.txt
-      context: https://github.com/fuscoantonio/promythium-engine.git#v0.1.1
+      context: https://github.com/fuscoantonio/promythium-engine.git#v0.1.2
     restart: unless-stopped
     environment:
       HOST: 0.0.0.0
