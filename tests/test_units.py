@@ -4775,6 +4775,9 @@ check("console: /console goes to the page, which carries its own security header
        _page.headers.get("content-security-policy", "").startswith("default-src 'self'"),
        _page.headers.get("x-frame-options")),
       (308, "/console/", 200, "<p>console</p>", True, "DENY"))
+check("console: its policy lets a picture show from a blob: address, which is how Picture shows one",
+      [d.split() for d in _page.headers.get("content-security-policy", "").split(";") if d.split()[:1] == ["img-src"]],
+      [["img-src", "'self'", "data:", "blob:", "https:"]])
 check("console: its scripts are served with their type",
       (_cc.get("/console/assets/app.js").text, _cc.get("/console/assets/app.js").headers["content-type"].split(";")[0]),
       ("run()", "text/javascript"))

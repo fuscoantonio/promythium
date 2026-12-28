@@ -1,3 +1,4 @@
+import Picture from "../components/Picture";
 import { useCallback, useEffect, useState } from "react";
 import * as api from "../lib/api";
 import type { Plan, PlanEvidence, PlanPerson, PlanStep } from "../lib/api";
@@ -103,7 +104,7 @@ function Evidence({ modality, rows, more, noLearn, onToggle }: {
                 {e.crops.map((k) => (
                   <Ref key={`${k.external_id}-${k.track}`}
                        to={{ kind: "moment", externalId: k.external_id, seconds: k.start_pos }}>
-                    <img className="crop" src={k.url} alt={`track ${k.track}`} loading="lazy" />
+                    <Picture className="crop" src={k.url} alt={`track ${k.track}`} />
                   </Ref>))}
                 {!e.crops.length && <span className="g-say none">no crops stored</span>}
               </div>

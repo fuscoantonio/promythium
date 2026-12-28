@@ -13,10 +13,11 @@ from fastapi.responses import FileResponse, RedirectResponse
 router = APIRouter()
 
 #: The page reads only its own origin (the api, its own assets), images from
-#: wherever the deployment serves them, and its fonts.
+#: wherever the deployment serves them, and its fonts. `blob:` is a picture it
+#: fetched with the token.
 HEADERS = {
     "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; "
+        "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' https:; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'none'; "
         "object-src 'none'; form-action 'self'"),

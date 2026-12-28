@@ -2,6 +2,7 @@
    span first, with dates, methods, confidences and crops from that cluster
    (not the gallery's): a span crossing impossible years is the cheapest
    wrongness to spot. */
+import Picture from "./Picture";
 import { useEffect, useState } from "react";
 import * as api from "../lib/api";
 import type { FaceCluster } from "../lib/api";
@@ -100,8 +101,8 @@ export function FaceAudit({ ws, person }: { ws: string; person: string }) {
                           title={on ? "Release this portrait"
                                     : "Use this as the portrait"}
                           onClick={() => choose(c.observation_id, on)}>
-                    <img className="crop" src={c.url}
-                         alt={`cluster ${r.cluster_id}`} loading="lazy" />
+                    <Picture className="crop" src={c.url}
+                             alt={`cluster ${r.cluster_id}`} />
                     {on && <span className="cropmark">portrait</span>}
                   </button>
                 );

@@ -1,3 +1,4 @@
+import Picture from "./Picture";
 import { useCallback, useEffect, useState } from "react";
 import * as api from "../lib/api";
 import type { ClusterView, MomentView, PersonReport } from "../lib/api";
@@ -143,7 +144,7 @@ function ClusterPanel({ ws, id, modality }: { ws: string; id: number; modality: 
             {(c.crops ?? []).map((k) => (
               <Ref key={`${k.external_id}-${k.track}`}
                    to={{ kind: "moment", externalId: k.external_id, seconds: k.start_pos }}>
-                <img className="crop" src={k.url} alt={`track ${k.track}`} loading="lazy" />
+                <Picture className="crop" src={k.url} alt={`track ${k.track}`} />
               </Ref>))}
             {!(c.crops ?? []).length && <p className="insp-said">No crops stored for this cluster.</p>}
           </div>

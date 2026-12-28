@@ -1,3 +1,4 @@
+import Picture from "../components/Picture";
 import { useCallback, useEffect, useState } from "react";
 import * as api from "../lib/api";
 import type { Person, PersonDetail, PersonReport } from "../lib/api";
@@ -168,8 +169,7 @@ export function People({ ws, person, onOpen }: {
             <>
             <div className="facestrip">
               {who2.faces.map((src) => (
-                <img key={src} src={src} alt={`${person}, detected face`}
-                     loading="lazy" width={104} height={104} />
+                <Picture key={src} src={src} alt={`${person}, detected face`} width={104} height={104} />
               ))}
             </div>
             <FaceAudit ws={ws} person={person} />
