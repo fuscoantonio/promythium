@@ -23,6 +23,7 @@ cookies.txt
 
 # nothing an image runs
 tests/
+site/
 clips/
 review/
 .claude/
