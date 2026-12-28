@@ -14,8 +14,16 @@ writes readings and summaries and finds what matches your own criteria.
 Everything it finds is served over an HTTP API, organized in isolated
 **workspaces**.
 
-It is the core service only. What you build on top (a public archive site, a
-research desk, a bot) talks to its API.
+It is the core service only: what you build on top talks to its API.
+
+## Built with it
+
+Two open source examples, each a separate project on the same API:
+
+| [promythium-archive](https://github.com/fuscoantonio/promythium-archive) | [Showdone](https://github.com/fuscoantonio/showdone) |
+|---|---|
+| [![Search results, with who was seen and heard](https://raw.githubusercontent.com/fuscoantonio/promythium-archive/main/docs/search.jpg)](https://github.com/fuscoantonio/promythium-archive) | [![A recording with its transcript, timeline and findings](https://raw.githubusercontent.com/fuscoantonio/showdone/main/docs/review.jpg)](https://github.com/fuscoantonio/showdone) |
+| **A searchable archive** for any collection of recordings: find what was said, who said it and who was on screen, and jump to the moment | **A review tool** for videos, sound, documents and pictures: describe what you are looking for, get the exact second or page with a quote, save it and put it in order |
 
 ## What it does
 
