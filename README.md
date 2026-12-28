@@ -141,20 +141,8 @@ Then [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
 | `config.yaml` | every setting and its default |
 | `tests/` | the test suites (`make test`) |
 
-## Before you point it at people
-
-promythium recognizes voices and faces across a library and puts names to them.
-In many places that is biometric data, with rules about consent, notice and how
-long it may be kept. Knowing the ones that apply to you is yours to do. A
-workspace can be private, and `admin/entity/purge` removes a person's prints and
-claims and keeps the name out.
-
-The models the engine downloads have their own licenses, and the default face
-model comes from data released for non-commercial research: read
-[the engine's list](https://github.com/fuscoantonio/promythium-engine/blob/main/docs/configuration.md#the-models-and-their-terms)
-first.
-
 ## License
 
-[Apache 2.0](LICENSE), for the code. The models it downloads have licenses of
-their own: see above.
+[Apache 2.0](LICENSE), for the code. The models the engine downloads have
+licenses of their own, and the default face model is for non-commercial use:
+see [the engine's list](https://github.com/fuscoantonio/promythium-engine/blob/main/docs/configuration.md#the-models-and-their-terms).
