@@ -29,6 +29,8 @@ You enter it again after a reload.
 - **The address is the state.** `?ws=demo&screen=review&cluster=4993`: Back
   works, a view is a link, a reload lands where you were. Every reference on a
   screen is a real link, through `lib/nav.tsx`.
+- **Every picture goes through `components/Picture.tsx`.** An `<img src>` cannot send
+  the token, so in a private workspace it is broken.
 - **The list of capabilities comes from the service**, never from a copy here.
 - **"Nobody is in it" and "nobody has looked" are told apart**, since they need
   opposite things done.

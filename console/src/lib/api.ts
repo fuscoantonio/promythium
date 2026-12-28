@@ -120,6 +120,18 @@ export function get<T>(p: string, ttl = TTL_MS): Promise<T> {
   return req;
 }
 
+/** A picture on the service: its bytes, or the signed address the storage
+ *  holds it at. A redirect is never followed: fetch keeps custom headers
+ *  across one, so the storage host would be sent the token. */
+export async function picture(path: string, signal: AbortSignal): Promise<Blob | string> {
+  const res = await fetch(`${BASE}${path}?redirect=false`, {
+    headers: token ? { "X-Promythium-Token": token } : {}, redirect: "error", signal,
+  });
+  if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`);
+  return res.headers.get("Content-Type")?.startsWith("application/json")
+    ? ((await res.json()) as { url: string }).url : res.blob();
+}
+
 export const post = <T>(p: string, body?: unknown) => call<T>("POST", p, body ?? {});
 export const del = <T>(p: string) => call<T>("DELETE", p);
 

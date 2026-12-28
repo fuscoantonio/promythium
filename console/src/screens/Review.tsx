@@ -1,3 +1,4 @@
+import Picture from "../components/Picture";
 import { useCallback, useEffect, useState } from "react";
 import * as api from "../lib/api";
 import { ApiError, conflictOf } from "../lib/api";
@@ -301,8 +302,7 @@ export function Review({ ws, modality, cluster, onModality, onOpen }: {
                         <Link key={`${c.external_id}-${c.track}`}
                               to={{ screen: "content", work: c.external_id }}
                               title="Open the work this was seen in">
-                          <img className="crop" src={c.url} alt={`track ${c.track}`}
-                               loading="lazy" />
+                          <Picture className="crop" src={c.url} alt={`track ${c.track}`} />
                         </Link>
                       ))}
                     </div>

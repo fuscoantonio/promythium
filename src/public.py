@@ -1874,10 +1874,13 @@ def _faces(c: "Workspace", limit: int) -> list[dict]:
 
 
 @router.get("/api/{workspace}/crop/{external_id}/{track}")
-def crop(external_id: str, track: int, c: Workspace = Depends(resolve),
-         hide: Hidden = Depends(hidden)):
+def crop(external_id: str, track: int, redirect: bool = True,
+         c: Workspace = Depends(resolve), hide: Hidden = Depends(hidden)):
     """One stored face crop. external_id is resolved through the store and
-    track is an int, so nothing a caller sends reaches the filesystem as text."""
+    track is an int, so nothing a caller sends reaches the filesystem as text.
+
+    `redirect=false` answers `{"url"}` where it would redirect to storage: a
+    browser's fetch would carry the token header along to that host."""
     import glob
 
     from .stages.detect_faces import crops_dir
@@ -1887,6 +1890,8 @@ def crop(external_id: str, track: int, c: Workspace = Depends(resolve),
     # crop reached storage
     stored = c.store.crop_key_for(content.id, int(track))
     where = media_mod.image_url(state["cfg"], stored, is_private(c.slug)) if stored else None
+    if where and not redirect:
+        return JSONResponse({"url": where}, headers={"Cache-Control": _media_cache(c)})
     if where:
         return RedirectResponse(where, status_code=302,
                                 headers={"Cache-Control": _media_cache(c)})

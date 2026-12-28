@@ -188,7 +188,7 @@ and answer 429 with `Retry-After` beyond it. A busy service answers 503.
 | `GET /api/{ws}/content/{external_id}/presence` | who is heard and seen, when: `gap` (seconds between two spans to join), `limit` people |
 | `GET /api/{ws}/content/{external_id}/recording` | where to play the stored media, in `url`: a short-lived link or, with no object storage, a path on the service (`.../recording/file`, with ranges and the same token). Video, or sound for content that is sound alone (a video kept only as its audio is not served). Private workspaces only |
 | `GET /api/{ws}/frame/{external_id}/{seconds}` | the nearest keyframe |
-| `GET /api/{ws}/crop/{external_id}/{track}` | one face picture |
+| `GET /api/{ws}/crop/{external_id}/{track}` | one face picture. Kept in object storage, it is a redirect to its address there; `?redirect=false` answers `{"url"}` instead, for a caller whose token header must not follow the redirect |
 | `GET /api/{ws}/moment/{external_id}@{seconds}` | a permalink to one moment |
 
 ### People and the workspace

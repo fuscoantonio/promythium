@@ -249,6 +249,37 @@ _file.unlink()
 check("a file that is gone is nothing to play",
       [client.get(u, headers=OT).status_code for u in (_play, "/api/other/content/other01/recording")], [404, 404])
 
+# A face picture in a private workspace. A browser keeps the token header across a
+# redirect, so a caller that sends one can ask for the signed address instead.
+_kf = SqliteStore(str(db), workspace="other")
+_kf_run = _kf.start_run("detect_faces", _kf_id)
+_kf.replace_observations(_kf_id, [Observation(id=None, content_id=_kf_id, locator_type="seconds", start_pos=0.0,
+                                              end_pos=1.0, modality="face", evidence_type="face_track",
+                                              evidence={"track": 7, "crop_key": "crops/other/other01/00007.jpg"},
+                                              produced_by_run_id=_kf_run)],
+                         modality="face", evidence_types={"face_track"}, run_id=_kf_run)
+_kf.close()
+_crop = "/api/other/crop/other01/7"
+check("a private face picture needs the token, however it is asked for",
+      [client.get(u, follow_redirects=False).status_code for u in (_crop, f"{_crop}?redirect=false")], [404, 404])
+_r = client.get(_crop, headers=OT, follow_redirects=False)
+check("...and is a redirect to its signed link by default",
+      (_r.status_code, _r.headers.get("location")), (302, "https://signed/crops/other/other01/00007.jpg"))
+_r = client.get(f"{_crop}?redirect=false", headers=OT, follow_redirects=False)
+check("...or that link in the answer, for a caller that must not follow one, kept by no shared cache",
+      (_r.status_code, _r.text, _r.headers.get("cache-control")),
+      (200, '{"url":"https://signed/crops/other/other01/00007.jpg"}', "private, no-store"))
+
+# An element that loads by address cannot send the token, so only Picture may hold one.
+_console_src = pathlib.Path(__file__).resolve().parents[1] / "console" / "src"
+_loads = {}
+for _f in sorted(_console_src.rglob("*.tsx")):
+    _n = len(re.findall(r"<(?:img|image|picture|video|audio|source|track|iframe|embed|object)\b", _f.read_text()))
+    if _n:
+        _loads[_f.relative_to(_console_src).as_posix()] = _n
+check("the console draws every picture through Picture, which sends the token",
+      _loads, {"components/Picture.tsx": 1})
+
 check("keeping video is the admin's switch",
       client.post("/api/other/admin/keep-video", json={"keep": True}).status_code, 401)
 client.post("/api/other/admin/keep-video", headers=ADMIN, json={"keep": True})
