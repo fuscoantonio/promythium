@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>promythium: any content, fully indexed</title>
+<meta name="description" content="Open source. Turns video, sound, documents and pictures into an archive you can search: who said what and when, who was on screen, what was written, and where to find it.">
+<meta property="og:title" content="promythium: any content, fully indexed">
+<meta property="og:description" content="Open source. Turns video, sound, documents and pictures into an archive you can search.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fuscoantonio.github.io/promythium/">
+<meta property="og:image" content="https://fuscoantonio.github.io/promythium/console.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top"><img src="logo.svg" alt="" width="28" height="28"><span>promythium<i>.</i></span></a>
+    <nav>
+      <a href="#examples">Examples</a>
+      <a href="https://github.com/fuscoantonio/promythium#documentation">Docs</a>
+      <a href="https://github.com/fuscoantonio/promythium">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="wrap hero">
+  <h1>Any content, <em>fully indexed</em>.</h1>
+  <p>Give promythium a library of recordings and documents and it takes it apart: what was said, who said it, who is present, what is written, what is shown, what it all means. Every piece it finds keeps the precise place it came from, so any answer can be jumped to, quoted and checked.</p>
+  <div class="actions">
+    <a class="button" href="https://github.com/fuscoantonio/promythium/blob/main/docs/first-video.md">Index your first video</a>
+    <a class="button quiet" href="https://github.com/fuscoantonio/promythium">See it on GitHub</a>
+  </div>
+  <p class="small">Open source, and it runs on your own hardware.</p>
+</section>
+
+<section class="dark">
+  <div class="wrap">
+    <p class="eyebrow">The model underneath</p>
+    <h2>A film and a contract differ only in the address.</h2>
+    <p class="lead">A place is a place, whether it is a second, a page or a line in a picture. promythium looks for the same six layers in everything and files each piece against an exact position in the source. Switch the medium and watch what stays and what moves.</p>
+
+    <div class="pills" id="pills" role="group" aria-label="Medium"></div>
+
+    <div class="model">
+      <div class="source">
+        <p class="eyebrow">The source</p>
+        <p class="source-title" id="source-title">A three-hour recording</p>
+        <div class="sheet" aria-hidden="true"><span class="scan"></span><span class="mark">one place inside it</span></div>
+        <p class="caption">Illustrative: no real content shown.</p>
+      </div>
+      <dl class="layers" id="layers">
+        <div><dt>What was said</dt><dd>Every word, in the speaker's own wording.</dd><dd class="chip">01:14:22</dd></div>
+        <div><dt>Who said it</dt><dd>Voices told apart, then recognized across the whole library.</dd><dd class="chip">01:14:22 · voice</dd></div>
+        <div><dt>Who is present</dt><dd>Faces followed and named, speaking or silent.</dd><dd class="chip">01:12:08 – 01:19:40 · face</dd></div>
+        <div><dt>What is written</dt><dd>Text on the screen or on the page, read.</dd><dd class="chip">22:07 · on screen</dd></div>
+        <div><dt>What is shown</dt><dd>Frames you can search by describing them, and pages and pictures kept to look at.</dd><dd class="chip">47:51 · frame</dd></div>
+        <div><dt>What it means</dt><dd>With a language model connected: an account of each stretch of a recording, and the places that match what you asked for, each with a quote.</dd><dd class="chip">01:12:08 – 01:19:40</dd></div>
+      </dl>
+    </div>
+    <p class="note" id="note" aria-live="polite">Video · addresses are seconds into the file.</p>
+  </div>
+</section>
+
+<section class="wrap block">
+  <h2>Every medium, one library</h2>
+  <p class="lead">Follow a YouTube channel, or upload files. Recordings and documents live side by side in the same workspace, behind the same API.</p>
+  <div class="media">
+    <div><b>Video</b><span>YouTube links and uploads</span><span>seconds</span></div>
+    <div><b>Audio</b><span>podcasts, interviews, calls</span><span>seconds</span></div>
+    <div><b>Documents</b><span>PDF, scanned pages, txt, md</span><span>pages · characters</span></div>
+    <div><b>Images</b><span>jpg, png, webp</span><span>lines of text · whole picture</span></div>
+  </div>
+</section>
+
+<section class="rule">
+  <div class="wrap block">
+    <h2>What you do with it once it is indexed</h2>
+    <p class="lead">Extraction is the cost. These are the returns. Each one is only possible because every piece knows its own address.</p>
+    <div class="cards">
+      <div><h3>Search</h3><p>The exact phrase, all the words in any order, or just what you meant. Then narrow a recording by who was speaking and when.</p></div>
+      <div><h3>Find</h3><p>Describe what you are looking for in your own words, like "a promise with a date". You get the places that carry it, each with a quote checked against the source.</p></div>
+      <div><h3>Skim</h3><p>Read the account of a stretch instead of playing it. Three hours becomes a page you can scan, and you drop in only where it matters.</p></div>
+      <div><h3>Count</h3><p>How often a phrase comes up, month by month, and who says it. Hours per person, and who appears with whom.</p></div>
+      <div><h3>Connect</h3><p>Every person gets a page: where they are heard, where they are seen, and with whom. Name a voice once and it is recognized in the other recordings.</p></div>
+      <div><h3>Trust</h3><p>A name given by the machine carries its confidence, and the doubtful ones come back to you to settle instead of being guessed.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="rule" id="examples">
+  <div class="wrap block">
+    <h2>Built with it</h2>
+    <p class="lead">promythium is the service, and what you build talks to its API. Two open source examples to use as they are or to start from.</p>
+    <div class="examples">
+      <a href="https://github.com/fuscoantonio/promythium-archive">
+        <img src="https://raw.githubusercontent.com/fuscoantonio/promythium-archive/main/docs/search.jpg" width="1440" height="900" loading="lazy" alt="Search results in promythium-archive, with who was seen and heard">
+        <h3>promythium-archive</h3>
+        <p>A searchable archive for any collection of recordings: find what was said, who said it and who was on screen, and jump to the moment.</p>
+      </a>
+      <a href="https://github.com/fuscoantonio/showdone">
+        <img src="https://raw.githubusercontent.com/fuscoantonio/showdone/main/docs/review.jpg" width="1440" height="900" loading="lazy" alt="A recording in Showdone, with its transcript, timeline and findings">
+        <h3>Showdone</h3>
+        <p>A review tool for videos, sound, documents and pictures: describe what you are looking for, get the exact second or page, save it and put it in order.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="rule">
+  <div class="wrap block split">
+    <div>
+      <h2>You name them, it remembers</h2>
+      <p class="lead">The console comes with the service. It shows you a voice or a face, where it was found and the name it suggests. You accept it, correct it or say it is two people, and the rest of the library follows.</p>
+      <p><a class="more" href="https://github.com/fuscoantonio/promythium#how-it-is-built">How it is built</a></p>
+    </div>
+    <img src="console.jpg" width="1440" height="900" loading="lazy" alt="The console asking whether a voice is Sherlock Holmes, with what it said in each recording as evidence">
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="brand"><span>promythium<i>.</i></span></span>
+    <span>any content, fully indexed</span>
+    <a href="https://github.com/fuscoantonio/promythium/blob/main/LICENSE">Apache 2.0</a>
+    <a href="https://github.com/fuscoantonio/promythium">GitHub</a>
+  </div>
+</footer>
+
+<script src="media.js"></script>
+</body>
+</html>

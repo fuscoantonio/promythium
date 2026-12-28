@@ -152,6 +152,7 @@ Then [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
 | `console/` | the operator console, served by the service at `/console` |
 | `Dockerfile` | the image: the service, its console, and goose for its migrations |
 | `config.yaml` | every setting and its default |
+| `site/` | the [web page](https://fuscoantonio.github.io/promythium/) of the project |
 | `tests/` | the test suites (`make test`) |
 
 ## License
