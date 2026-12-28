@@ -60,7 +60,7 @@ Two open source examples, each a separate project on the same API:
   runs next, and worker threads that fetch media, walk sources and derive
   everything that does not need a GPU (segments, speaker attribution, sections,
   indexes).
-- **The engine** (the separate `promythium-engine` package) runs the models:
+- **The engine** (the separate [promythium-engine](https://github.com/fuscoantonio/promythium-engine) package) runs the models:
   media in, plain data out. It knows nothing about storage or workspaces.
 - **The operator console** is part of the service: a web page at `/console`
   where the admin token holder reviews and names speakers and faces, follows
